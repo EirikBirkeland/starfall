@@ -30,6 +30,7 @@ import { scriptedRun } from '../tools/headless/scripted.js';
 const SHOCK = 'thermalShock';
 const KINDLE = 'kindling';
 const FROST = 'frostbite';
+const TRIBUTE = 'tribute';
 const NEEDS = BALANCE.upgrades[SHOCK].needs;
 const KNEEDS = BALANCE.upgrades[KINDLE].needs;
 const FNEEDS = BALANCE.upgrades[FROST].needs;
@@ -61,12 +62,16 @@ test('a synergy is a card with needs, and a line is a card without them', () => 
   assert.deepEqual(needsOf(KINDLE), KNEEDS, 'and its pair is written down too');
   assert.ok(isSynergy(FROST), 'frostbite is the third');
   assert.deepEqual(needsOf(FROST), FNEEDS, 'and its pair is written down too');
+  assert.ok(isSynergy(TRIBUTE), 'tribute is the fourth');
+  assert.deepEqual(needsOf(TRIBUTE), BALANCE.upgrades[TRIBUTE].needs,
+    'and its pair is written down too');
   for (const line of LINES) {
     if (isSynergy(line.id)) continue;
     assert.equal(needsOf(line.id), undefined, line.id + ' is dealt out of the deck');
   }
   const synergies = LINES.filter((line) => isSynergy(line.id)).map((line) => line.id);
-  assert.deepEqual(synergies, [SHOCK, KINDLE, FROST], 'table order puts synergies at the right-hand end');
+  assert.deepEqual(synergies, [SHOCK, KINDLE, FROST, TRIBUTE],
+    'table order puts synergies at the right-hand end');
   for (const id of synergies) {
     assert.equal(maxRanksOf(id), 1, id + ' has no ranks to grow into');
     assert.equal(effectOf(id), lineOf(id).becomes, id + ' prints what it becomes');
@@ -92,6 +97,18 @@ test('kindling needs burn 3 and leech 3', () => {
   for (const need of KNEEDS) byLine[need.line] = need.rank;
   assert.equal(byLine.burn, 3, 'burn three');
   assert.equal(byLine.leech, 3, 'leech three');
+});
+
+test('tribute needs mines 3 and magnetar 3, and is the only one that is not about a death', () => {
+  const byLine = {};
+  for (const need of BALANCE.upgrades[TRIBUTE].needs) byLine[need.line] = need.rank;
+  assert.equal(byLine.mines, 3, 'mines three');
+  assert.equal(byLine.magnetar, 3, 'magnetar three');
+  // The other three are all what a body does when it comes apart; this one is what the run's own loot
+  // buys, which is why test/tribute.test.mjs is a file of its own and not a case in this one. The
+  // count is held here so a fifth synergy has to say which kind it is.
+  assert.equal(LINES.filter((line) => isSynergy(line.id)).length, 4,
+    'four synergies on the table: three about a death and one about the ground');
 });
 
 test('it is never face up before the run has earned it', () => {

@@ -2097,6 +2097,20 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       late, rare body that removes a little score from the blast's own kills, not a difficulty lever.
       Five tests in `test/pulsar.test.mjs`; session 199, NOTES.
 
+- [x] A fourth synergy: **TRIBUTE**, mines 3 + magnetar 3, and the first of the four that is not about
+      a death: **the loot pays for the ground**. Every crack in the field lays another row behind the
+      ship - `game/mines.js layOnCrack`, which is the beat's own `layDrop` and nothing else - so the
+      card adds no damage number and no radius, and the ground it buys is priced by the mine line.
+      The first version of this card was a **tripwire** (a crack lit the fuse of the nearest standing
+      mine) and was measured out: 8 seeds, 5m, parents held at 3 + 3, **0.979x damage / 0.986x score**
+      while 281 mines went off against 200, because the nearest standing mine is the row the chase is
+      already walking into - a trap pulled early is a trap wasted. TRIBUTE as shipped reads **+5.5%
+      damage dealt at a 2m window** (1.055x dealt, 1.011x free) and nothing at 5m, where the build
+      out-kills its spawner and the damage column is a ceiling: 6.5x the mines going off moved it 1%.
+      Six tests in `test/tribute.test.mjs`, the parents in `test/synergies.test.mjs`, and the fourth
+      award **QUARTET** (hold every synergy in one run, 240 dust) so the table has something to award.
+      Session 207, NOTES.
+
 - [x] A third synergy: **FROSTBITE**, chill 3 + damage 3. A body that dies cold is given the
       rank-five shatter early: the cold death comes apart for its frost's weight, chills what it
       catches and can chain, through `game/chill.js shatterAt`. The card reuses the shatter's own spec

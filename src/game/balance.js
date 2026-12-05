@@ -599,6 +599,10 @@ export const BALANCE = {
       // The build.
       'in-combination': { need: 1,      dust: 80 },
       'trilogy':        { need: 3,      dust: 120 },
+      // ...and every one of them, which is six lines at three ranks between them (burn, chill,
+      // damage, leech, mines, magnetar) plus four cards - the deepest build the deck can hold, so it
+      // is priced above TRILOGY and beside FLAWLESS rather than under it.
+      'quartet':        { need: 4,      dust: 240 },
       'full-kit':       { need: 25,     dust: 60 },
       // And the mode that only a won run can enter, in seconds past the win.
       'past-the-end':   { need: 300,    dust: 100 },
@@ -4221,6 +4225,65 @@ export const BALANCE = {
       ranks: 1,
       needs: [{ line: 'chill', rank: 3 }, { line: 'damage', rank: 3 }],
       weight: 4,
+    },
+
+    // Tribute (game/magnetar.js, game/mines.js): the fourth synergy, mines 3 + magnetar 3, and the
+    // first of the four that is not about a death. The magnetar is a bank that lets go where the ship
+    // stands *now*; the minefield is ground the ship has already flown over. This is the card that
+    // joins them the other way round: **the loot pays for the ground.** Every crack in the field lays
+    // another row - `minesPerDropOf` of them, spaced behind the ship on the line line's own beat and
+    // with the line's own sound, by `game/mines.js` `layOnCrack`.
+    //
+    // So the card adds no damage number and no radius of its own, for the reason Frostbite adds
+    // none: what goes off is a mine that is already priced, and what it costs the run is a level and
+    // the loot that paid for it.
+    //
+    // **Why it lays ground rather than firing the ground already laid.** The first version of this
+    // card was a tripwire: a crack lit the fuse of the nearest mine that was standing, wherever it
+    // was, and the measurement (8 seeds, a 5-minute window, both parents held at 3) said the run got
+    // *worse* for it - 0.979x of the damage dealt and 0.986x of the score, with 281 mines going off
+    // against 200. The reason is in those two numbers and it is worth writing down, because it is the
+    // mine line's own design coming back at anything that touches it: **a mine is a trap, and a trap
+    // pulled early is a trap wasted.** The nearest standing mine is the row the ship has just laid,
+    // which is exactly where the chase is walking to - so the crack lit fuses the chase would have
+    // lit a moment later, and the 81 mines that went off *instead* of going out unarmed went off on
+    // ground the crowd had not reached. Tripping the field re-times it; it does not add to it.
+    //
+    // Laying a row instead adds ground that was not there, at the magnetar's own rhythm - which is the
+    // run's collection rate and not a beat of its own, so the card is worth most to a ship that flies
+    // back over its own battlefield and least to one that runs, exactly like the line it feeds.
+    //
+    // MEASURED, same instrument and the same eight seeds as above (`tools/line-ab.js --line tribute
+    // --with mines=3 --with magnetar=3`), and both rows are worth keeping because the second one is
+    // about the instrument and not about the card:
+    //
+    //   a 5-minute window, where the build out-kills its own spawner and nothing can move:
+    //     out    score 35,486   damage 17,113   200 mines blown
+    //     dealt  score 35,179   damage 17,010   1,347 blown on 2,197 laid (0.994x, 0.991x)
+    //     free   score 35,356   damage 17,411   1,360 blown on 2,221 laid (1.017x, 0.996x)
+    //   and the same eight seeds at two minutes, while the arena is still spawning faster than the
+    //   build can kill:
+    //     out    score  9,309   damage  3,610    78 mines blown
+    //     dealt  score  9,331   damage  3,809    323 blown (1.055x, 1.002x)
+    //     free   score  9,136   damage  3,650    292 blown (1.011x, 0.981x)
+    //
+    // Read the two together and the honest sentence is: **this card cannot be priced by the late
+    // game**, because at mines 3 + magnetar 3 the run kills every body that spawns and the damage
+    // column is a ceiling rather than a measure - six and a half times the mines going off moved it
+    // by one per cent either way. What it moves in the minutes where the arena is still ahead of the
+    // build is +1% to +5.5%, which is the band the other three synergies read in, and that is what it
+    // is priced at. The mine line's own note above says why the late window is blank for anything in
+    // this family: most of a mine's damage replaces the gun's instead of adding to it.
+    //
+    // And the other half of the price, measured rather than guessed (.scratch/tribute-cost.mjs and
+    // .scratch/tribute-draw.mjs): at the rate a run actually collects, the card holds about fifty
+    // mines standing against nine without it, and a mine costs the arena about four strokes and one
+    // stamp - so a full field is a few hundred strokes a frame, the same order as a hundred extra
+    // bodies on the floor. It is a loud card. That is the point of it, and it is the thing to read
+    // with a human at the keyboard rather than a bot.
+    tribute: {
+      ranks: 1,
+      needs: [{ line: 'mines', rank: 3 }, { line: 'magnetar', rank: 3 }],
     },
   },
 

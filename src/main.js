@@ -1892,6 +1892,10 @@ window.STARFALL = {
       minesBlown: world.mines.blown,
       minesLaid: world.mines.dropped,
       minesHit: world.mines.hit,
+      // ...and how many rows the loot paid for rather than the beat (game/mines.js `layOnCrack`,
+      // called by game/magnetar.js on the step the field cracks). `minesCrackRows x minesPerDropOf`
+      // is how much ground the tribute synergy added, against `minesLaid` for the whole run.
+      minesCrackRows: world.mines.paid,
       // The tether, as far as a headless run can see it (game/tether.js): how much life the threads
       // have left and how many of them are standing, and four counters over the run. The last two are
       // the line's whole story as a *relation to the crowd* - `tetherHeld / tetherSteps` is how many

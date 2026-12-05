@@ -72,14 +72,15 @@ export function makeMine() {
 /**
  * The field: the mines standing in the arena, the wait until the next row falls out, and three
  * counters a headless run reads to see the line at all - `dropped` for every mine laid, `blown` for
- * the ones that went off rather than going out, and `hit` for the bodies those blasts actually came
- * round. The ratios between them are the line's whole story, and none of the three can be worked out
- * from the arithmetic: a field that drops 1,430 mines, blows 1,097 of them and comes round 1,214
+ * the ones that went off rather than going out, `hit` for the bodies those blasts actually came
+ * round, and `paid` for the rows the loot paid for rather than the beat (game/magnetar.js,
+ * `layOnCrack`). The ratios between them are the line's whole story, and none of them can be worked
+ * out from the arithmetic: a field that drops 1,430 mines, blows 1,097 of them and comes round 1,214
  * bodies is a line that catches about one body a blast, which is what the measurement in
  * BALANCE.upgrades.mines found and what the weight was priced on.
  */
 export function newMines() {
-  return { laid: new Pool(makeMine), wait: 0, dropped: 0, blown: 0, hit: 0 };
+  return { laid: new Pool(makeMine), wait: 0, dropped: 0, blown: 0, hit: 0, paid: 0 };
 }
 
 /** Put the field back to nothing, with the rest of the run's resetting. */
@@ -89,6 +90,7 @@ export function resetMines(world) {
   world.mines.dropped = 0;
   world.mines.blown = 0;
   world.mines.hit = 0;
+  world.mines.paid = 0;
 }
 
 /** Has this run taken the line at all. Nothing is asked or painted until it has. */
@@ -300,6 +302,40 @@ export function updateMines(world, dt) {
   if (world.mines.wait > 0) return;
   world.mines.wait = spec.cycle;
   layDrop(world, spec);
+}
+
+/**
+ * Lay a row of mines because the field cracked - the tribute synergy's whole rule
+ * (`BALANCE.upgrades.tribute`: mines 3 + magnetar 3, and game/magnetar.js calls this the step the
+ * field lets go).
+ *
+ * It is `layDrop`, the beat's own row: the same count, the same spacing behind the way the ship was
+ * going, the same winding-up, the same one sound for the whole row rather than one per mine. Nothing
+ * about a crack changes what a row is, which is the point - the card adds ground that was not there
+ * and re-times none of the ground that was.
+ *
+ * **Why it does not fire the ground already laid.** The first version of this card was a tripwire:
+ * a crack lit the fuse of the nearest mine that was standing. Measured (8 seeds, a 5-minute window,
+ * both parents held at 3, `tools/line-ab.js --line tripwire --with mines=3 --with magnetar=3`) it
+ * read 0.979x of a run's damage and 0.986x of its score while 281 mines went off against 200 -
+ * because the nearest standing mine is the row the ship has just laid, which is where the chase is
+ * already walking, so the crack lit fuses the chase would have lit anyway and the mines that went off
+ * *instead* of going out unarmed went off on ground the crowd had not reached. A trap pulled early is
+ * a trap wasted, and that is this line's own design (see the note on `mines.weight`). Laying a row
+ * adds to the field instead of re-timing it.
+ *
+ * Returns whether a row was laid, so the caller can count the ones the loot paid for.
+ */
+export function layOnCrack(world) {
+  if (rankOf(world, 'tribute') <= 0) return false;
+  // ...and the line has to be there to pay for. A run cannot arrive at this state - the card is only
+  // ever dealt once both parents are at three - but a card that laid ground on a run with no mine
+  // line would be a source of damage from nowhere, and this is the one line in the file that can be
+  // called from another module's step.
+  if (!hasMines(world)) return false;
+  world.mines.paid++;
+  layDrop(world, BALANCE.upgrades.mines);
+  return true;
 }
 
 /**

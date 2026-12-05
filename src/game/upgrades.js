@@ -265,6 +265,17 @@ export const LINES = [
     flavour: 'A body that dies cold comes apart at the seams.',
     icon: 'frostbite',
   },
+  // The fourth synergy, and the first one that is not about a death: it is about two places the run
+  // has already made, and about the loot that joins them. What it needs is in
+  // `BALANCE.upgrades.tribute.needs` like the other three.
+  {
+    id: 'tribute',
+    name: 'TRIBUTE',
+    unit: SYNERGY_UNIT,
+    becomes: 'A CRACK DROPS A ROW',
+    flavour: 'The ground behind you is paid for in loot: every crack lays another row where you have been.',
+    icon: 'tribute',
+  },
 ];
 
 /** The line that hands out extra projectiles alongside the gun's own. */
@@ -314,7 +325,7 @@ export function newRanks() {
     damage: 0, fireRate: 0, bulletSpeed: 0, split: 0, pierce: 0, ricochet: 0,
     orbitals: 0, nova: 0, burn: 0, chill: 0, leech: 0, afterimage: 0,
     overcharge: 0, magnetar: 0, mines: 0, tether: 0, turret: 0, attractor: 0,
-    thermalShock: 0, kindling: 0, frostbite: 0,
+    thermalShock: 0, kindling: 0, frostbite: 0, tribute: 0,
   };
 }
 

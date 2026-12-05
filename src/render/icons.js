@@ -114,6 +114,10 @@ const TINT = {
   // The third synergy wears CHILL's cold, with a crack through it: the card is what a cold death does,
   // and its shape (iconFrostbite) is the parent's snowflake coming apart.
   frostbite: PALETTE.chillFrost,
+  // The fourth synergy wears MINES' blue rather than the magnetar's gold: two synergies can share a
+  // tint because they cannot share a shape, and the gold is in the shape instead - the three shards
+  // falling out of the field are the only gold on the card (iconTribute).
+  tribute: PALETTE.mineZone,
 };
 /**
  * The shapes, all pointing up, all cool: an impact for damage, a stack for the gun's
@@ -138,6 +142,7 @@ const ICONS = {
   thermalShock: iconThermalShock,
   kindling: iconKindling,
   frostbite: iconFrostbite,
+  tribute: iconTribute,
   leech: iconLeech,
   overcharge: iconOvercharge,
   afterimage: iconAfterimage,
@@ -815,6 +820,97 @@ function iconMines(ctx, size, tint) {
   shipPath(ctx, 0, -size * 0.72, size * MINE_SHIP, -Math.PI / 2, 1.6);
   ctx.fillStyle = withAlpha(tint, 0.9);
   ctx.fill();
+}
+
+/**
+ * TRIBUTE's own mark, and it is the two parents meeting rather than a third thing: the field up at the
+ * top of the card, letting go, and the row of mines the letting go paid for dropping away below it.
+ * Nothing on this card is new - the ring is the magnetar's reach, the diamonds are its shards, and
+ * the shells are the arena's own hexagon-and-four-spikes with a lit eye - so what a player reads is
+ * the direction: gold falls in at the top, ground comes out at the bottom (test/tribute.test.mjs).
+ *
+ * It wears MINES' tint and not the magnetar's gold, for the reason session 47's glow-cache count
+ * gave: a synergy takes a parent's colour and carries the other parent in its shape. The gold is in
+ * the shards, which are the only prize-shaped thing on the card.
+ */
+const TRIBUTE_FIELD = 0.36;      // the field's reach, as a share of the icon
+const TRIBUTE_FIELD_AT = -0.5;   // and where it sits
+const TRIBUTE_SHELL = 0.125;     // one mine's hexagon
+const TRIBUTE_SPIKE = 0.05;      // and how far its spikes stand off
+const TRIBUTE_DASH = 0.1;        // px of dash and px of gap on a ring, same share
+/** The three shards on their way down out of the field, and how far each has already fallen. */
+const TRIBUTE_LOOT = [
+  { x: -0.26, y: -0.1, wake: 0.2 },
+  { x: 0.02, y: -0.02, wake: 0.26 },
+  { x: 0.3, y: -0.14, wake: 0.16 },
+];
+/** The row the loot paid for: newest nearest the field, fainter going down, each wearing a ring. */
+const TRIBUTE_ROW = [
+  { x: 0.3, y: 0.26, ring: 0.24, light: 0.95 },
+  { x: -0.04, y: 0.5, ring: 0.2, light: 0.66 },
+  { x: -0.38, y: 0.74, ring: 0.16, light: 0.42 },
+];
+
+function iconTribute(ctx, size, tint) {
+  // The field first, and dashed like every reach in this game: it is a promise about where something
+  // can happen, and not a wall.
+  ctx.setLineDash([size * TRIBUTE_DASH, size * TRIBUTE_DASH]);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = withAlpha(tint, 0.55);
+  ctx.beginPath();
+  ctx.arc(0, size * TRIBUTE_FIELD_AT, size * TRIBUTE_FIELD, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Every ring of the row before any shell, so one dash setting serves them all and no shell is
+  // drawn under a ring it is supposed to be inside - the same order `iconMines` uses.
+  ctx.strokeStyle = withAlpha(tint, 0.34);
+  for (const place of TRIBUTE_ROW) {
+    ctx.beginPath();
+    ctx.arc(place.x * size, place.y * size, size * place.ring, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // The loot, falling out of the field: three diamonds with a short wake above each, which is the
+  // magnetar's own shard drawn small. They are the only gold on the card, and they are gold for the
+  // reason the magnetar's own tint is: a shard is a prize and not a threat.
+  for (const shard of TRIBUTE_LOOT) {
+    const x = shard.x * size;
+    const y = shard.y * size;
+    ctx.beginPath();
+    ctx.moveTo(x, y - size * shard.wake);
+    ctx.lineTo(x, y - size * 0.09);
+    ctx.strokeStyle = withAlpha(PALETTE.elite, 0.5);
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    polygon(ctx, x, y, size * 0.075, 4, Math.PI / 4);
+    ctx.fillStyle = withAlpha(PALETTE.elite, 0.95);
+    ctx.fill();
+  }
+
+  // And the ground: three shells down the line, each with its lit eye. The one nearest the field is
+  // the brightest because it is the one that was just paid for.
+  for (const place of TRIBUTE_ROW) {
+    const x = place.x * size;
+    const y = place.y * size;
+    polygon(ctx, x, y, size * TRIBUTE_SHELL, 6, Math.PI / 6);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      ctx.moveTo(x + Math.cos(a) * size * TRIBUTE_SHELL, y + Math.sin(a) * size * TRIBUTE_SHELL);
+      ctx.lineTo(x + Math.cos(a) * size * (TRIBUTE_SHELL + TRIBUTE_SPIKE),
+        y + Math.sin(a) * size * (TRIBUTE_SHELL + TRIBUTE_SPIKE));
+    }
+    ctx.strokeStyle = withAlpha(tint, place.light * 0.35);
+    ctx.lineWidth = size * 0.075;
+    ctx.stroke();
+    ctx.strokeStyle = withAlpha(tint, place.light);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.055, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha(PALETTE.white, place.light);
+    ctx.fill();
+  }
 }
 
 /**

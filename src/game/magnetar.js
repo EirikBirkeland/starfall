@@ -53,6 +53,7 @@ import { TAU, dist2 } from '../core/math.js';
 import { burst, ring, shakeIt, spray } from './effects.js';
 import { cueBeep } from './cues.js';
 import { damageEnemy } from './enemies.js';
+import { layOnCrack } from './mines.js';
 import { dropShards } from './pickups.js';
 import { crackShotsOf, gainOf, rankOf } from './upgrades.js';
 
@@ -162,6 +163,12 @@ function crack(world, spec) {
     if (died && seeds) dropShards(world, enemy.x, enemy.y, spec.seed.count);
   }
   caught.length = 0;
+
+  // And last, because it is what the crack leaves behind rather than part of it: the tribute synergy
+  // (game/mines.js `layOnCrack`) spends the crack on another row of ground behind the ship. It runs
+  // after the crowd has been hurt so the two never share a loop, and the first thing it does is ask
+  // whether the run owns the card - a run that has not taken it pays one boolean for this line.
+  layOnCrack(world);
 }
 
 /**

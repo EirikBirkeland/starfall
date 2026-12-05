@@ -20488,3 +20488,94 @@ says who to write down. A blast is a blast whoever owns it.
    and this is the sentence after it.
 2. The rest of session 205's list still stands: FROSTBITE and TRILOGY for feel, and the owner's
    real-GPU plate read, which is the only open PLAN item left.
+
+## Session 207 - TRIBUTE: the loot pays for the ground, after a tripwire did not
+
+### What was picked up
+The owner said go and left the choice to me. The open ideas were a fourth boss and a replay viewer; I
+took the smaller one first - **a fourth synergy** - because it is the piece of the build a player meets
+most often and the one with the least scaffolding left to build. That turned out to be the right call
+for a different reason than I expected: the first version of the card was *measured out*, and the
+measurement is the most useful thing this session produced.
+
+### What was built, and what was measured out
+**TRIPWIRE** (mines 3 + magnetar 3): a crack in the magnetar's field lit the fuse of the nearest mine
+that was standing, wherever it was. Built, tested (8 tests), icon drawn, award row added - and then
+priced with `tools/line-ab.js --line tripwire --with mines=3 --with magnetar=3 --seeds 8 --seconds 300`:
+
+    line   score     vs first   damage    vs first   mines blown
+    out    35,486    1.000x     17,113    1.000x     200.5
+    dealt  34,983    0.986x     16,758    0.979x     281.0
+    free   35,032    0.987x     16,512    0.965x     278.5
+
+The card fired constantly - 205 trips a run - and the run got **worse**. The reason is in the two
+numbers and it is the mine line's own design coming back at anything that touches it: **a mine is a
+trap, and a trap pulled early is a trap wasted.** The nearest standing mine is the row the ship has
+just laid, which is exactly where the chase is walking, so the crack lit fuses the chase would have
+lit a moment later; and the 81 mines that went off *instead* of going out unarmed went off on ground
+the crowd had not reached. Tripping the field re-times it. It does not add to it.
+
+**TRIBUTE** is what replaced it, same two parents, opposite direction: **every crack lays another row
+behind the ship.** `game/mines.js layOnCrack` is the beat's own `layDrop` and nothing else - same
+count, same spacing, same winding up, same one sound for the row - so the card adds no damage number
+and no radius, and the ground it buys is already priced. Same instrument, same eight seeds:
+
+    2-minute window, while the arena is still ahead of the build
+      out    9,309 score   3,610 damage     78 mines blown
+      dealt  9,331 (1.002x) 3,809 (1.055x)  323 blown on 621 laid
+      free   9,136 (0.981x) 3,650 (1.011x)  292 blown on 618 laid
+    5-minute window, where the build out-kills its own spawner
+      out    35,486        17,113           200
+      dealt  35,179 (0.991x) 17,010 (0.994x) 1,347 blown on 2,197 laid, 635 paid rows
+      free   35,356 (0.996x) 17,411 (1.017x) 1,360 blown on 2,221 laid, 643 paid rows
+
+Read the two together and the sentence is: **this card cannot be priced by the late game.** At mines 3
++ magnetar 3 the bot kills every body that spawns, so the damage column is a ceiling rather than a
+measure - six and a half times the mines going off moved it one per cent either way. What it moves
+where the arena is still ahead is +1% to +5.5%, which is the band the other three synergies read in
+(FROSTBITE was +3.2%/+6.5% on the same instrument), and that is what it is priced at.
+
+The other half of the price, measured rather than guessed:
+- `.scratch/tribute-cost.mjs` - at the rate a run actually collects (a crack about every 0.5 s, which
+  is what the A/B's 635 paid rows in 300 s implies) the card holds **about fifty mines standing
+  against nine** without it.
+- `.scratch/tribute-draw.mjs` - a mine costs the arena **about four strokes and one stamp**: 41 strokes
+  at nine standing, 473 at 117, 805 at 200. So a full field is a few hundred strokes a frame, the same
+  order as a hundred extra bodies on the floor. Loud, linear, and not a cliff.
+
+### What shipped
+- `BALANCE.upgrades.tribute` - one rank, needs mines 3 + magnetar 3, no `weight` (it adds no damage of
+  its own; it buys ground that is already priced). The comment carries both measurements and the reason.
+- `game/upgrades.js` - the TRIBUTE line: `A CRACK DROPS A ROW`, and `newRanks` grew the key.
+- `game/mines.js` - `layOnCrack(world)`, plus a `paid` counter on the field (rows the loot paid for
+  rather than the beat) and `minesCrackRows` in `stats()` so a headless run can read it.
+- `game/magnetar.js` - the crack calls it after the crowd has been hurt, so the two never share a loop.
+- `render/icons.js` - `iconTribute`: the field's dashed ring up top, three gold shards falling out of
+  it, and three mine shells in a row below, fainter going down. It wears MINES' tint for the reason
+  session 47 gave: a synergy takes a parent's colour and carries the other parent in its shape.
+- `game/awards.js` - **QUARTET**, `hold every synergy in one run`, 240 dust, and TRILOGY's blurb now
+  says *three*. Thirty-two awards on the table.
+- Tests: `test/tribute.test.mjs` (six), `test/synergies.test.mjs` (the fourth, and the table order
+  `[SHOCK, KINDLE, FROST, TRIBUTE]`), `test/awards-rules.test.mjs` (QUARTET can be earned).
+
+### Verification
+- `node --test`: **2,727/2,727 green** (2m05s).
+- `node tools/simulate.js --seed 20261006 --trace`: unchanged **73,953 / level 56 / 3,870 kills /
+  4,840 shards / hull 3**. A synergy is dealt only when it is earned, so the reference run's deck is
+  the deck it always was.
+- `node --check` on every touched file; `git diff` re-read before committing.
+- **Not verified:** the icon has not been looked at. This harness cannot show me an image, so
+  `.scratch/tribute-card.mjs` was run to confirm the card is dealt and painted without a page error
+  (it is: `offer ["burn","chill","tribute"]`, state LEVEL) and the screenshots are in `.scratch/` for
+  whoever can open them. `test/level-up.test.mjs`'s *every line has a face* paints it, which proves it
+  draws and not that it reads.
+
+### Next
+1. **Look at TRIBUTE's card** (`.scratch/tribute-card.png`, `-taken.png`) and at a real run with the
+   build: fifty mines standing is a lot of floor, and the row's landing sound now fires two to four
+   times a second on top of the crack. That is the one thing a bot cannot judge.
+2. The instrument problem is the real finding of this session and it is worth a tool of its own:
+   `line-ab` cannot price anything at a build that out-kills its spawner. A short-window sweep, or a
+   `--kills` column that shows the ceiling being hit, would make every future synergy priceable.
+3. Still open from before: a fourth boss, the replay viewer, FROSTBITE/TRILOGY for feel, and the
+   owner's real-GPU plate read - the only unchecked PLAN item.
