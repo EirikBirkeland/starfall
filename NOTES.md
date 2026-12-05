@@ -20648,13 +20648,18 @@ ceiling, not the gun"* at the `ricochet` row; this is that old finding meeting a
   now, and it is worth being honest that the order slipped.
 
 ### Next
-1. **Re-read the three rows that quote a fifteen-minute window against a short one.** Found by
-   `grep -n "line-ab.js --line" src/game/balance.js`: `pierce` on the arc (line ~741), `pierce` on the
-   lance (~848) and `mines` (~3651), all `--seconds 900`. `mines` is the one to start on - it is where
-   the long habit came from, its note already admits the number is "the floor of the line", and its
-   quoted +0.3%/+2.1% is the same shape as tribute's flat five-minute rows. What is being asked is not
-   a re-tune but one column: print the share, and if the `out` row is already under its budget then the
-   row's own quote is a ceiling and says so better at a shorter window.
+1. **Re-read the `mines` row at a window where its column can move.** Of the four rows that quote a
+   long `line-ab` window (`grep -n "line-ab.js --line" src/game/balance.js`), three are already safe and
+   for a reason worth writing down before anyone goes re-measuring them: `pierce` on the arc (~741) and
+   on the lance (~848) are **byte-identical null results** - 106,219 with the line and 106,219 without -
+   which is a mechanism proof and not a price, and a ceiling cannot fake two medians agreeing to the
+   point. That leaves `mines` (~3651, `--seconds 900`) and `attractor` (~4097, `--seconds 600`).
+   `mines` is the one that matters: it is where the long habit came from, its own note already admits
+   the quote is "the floor of the line", and its +0.3% score / +2.1% damage is the same shape as
+   tribute's flat five-minute rows - while the same note's own front-loading sentence (+15.2% at five
+   minutes against +4.9% at fifteen) is the same phenomenon wearing a different name. What is asked is
+   not a re-tune but one column printed: if the `out` row is already under its budget, the quote is a
+   ceiling and the row should say so and quote the short window beside it, as tribute's now does.
 2. The rest of session 207's list: look at TRIBUTE's card and listen to a run with the build; then a
    fourth boss or the replay viewer.
 3. Still the only unchecked PLAN item: the owner's real-GPU plate read.
