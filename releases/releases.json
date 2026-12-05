@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.42",
+    "date": "2026-12-05",
+    "released": "2026-12-05T17:28:16.910Z",
+    "summary": "A ruler for the ship's own movement numbers, and a control card priced before it was built",
+    "added": 783,
+    "removed": 0,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.41",
     "date": "2026-11-11",
     "released": "2026-11-11T19:19:47.697Z",
