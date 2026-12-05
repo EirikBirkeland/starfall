@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.44",
+    "date": "2026-12-05",
+    "released": "2026-12-05T19:52:03.244Z",
+    "summary": "A fourth synergy: the loot pays for the ground",
+    "added": 483,
+    "removed": 10,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.43",
     "date": "2026-12-05",
     "released": "2026-12-05T19:17:16.198Z",
