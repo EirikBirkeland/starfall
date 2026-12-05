@@ -20941,3 +20941,45 @@ server on :8090 and `playwright-core`, which is why it stayed a probe and not a 
 what it said on 2026-12-05; rerunning it takes about nine minutes for all 153.
 
 2735 → **2739** tests green. Reference run byte-identical. No shipped file changed, so no release.
+
+## Session 213 (2026-12-05) — Do the pools give their objects back? Twenty minutes of play said yes
+
+The game pools seventeen things (`render/debug.js` `POOLS`) because a run is long and a browser is not
+patient. Nothing in the suite checked that the pooling actually works: a bullet dropped on the floor instead
+of put back in the drawer is invisible to a fingerprint, a score line and every card test here, and it shows
+up as a tab that gets slower the longer someone plays. So: measure it over a long run, then keep it.
+
+**The probe** (`.scratch/leak.mjs`, `--expose-gc`, `gc()` before every sample): twenty minutes of the aware
+bot, 72,000 frames, checking `made === live + free` on every pool once a second.
+
+- **No frame anywhere lost an object.** The identity held all twenty minutes.
+- The pools get warm and stay warm: `sparks` built **901 objects for 387,596 lives**; `bullets` 32 for
+  10,800; `shards` 213 for 7,752. In the last ten minutes the big pools built nothing at all.
+- The heap climbs 12.5 MB → a plateau around 18 MB, and the per-five-minute deltas fall away -
+  +3.1, +1.2, +0.8, +0.4 - which is V8 sizing itself to a busy frame, not a leak.
+- **The control says so plainly**: the same 36,000 frames over a page sitting on its title screen stayed
+  flat at 10.70 → 10.74 MB. The stub painting thirty-odd draw calls a frame for an hour costs nothing that
+  accumulates.
+
+Two candidates looked perfect and both died on measurement rather than on belief. The harness's
+`audioLog.ramps` is a push-only array - one object per audio sweep, never cleared, exactly the shape of this
+bug - and it stayed at **zero** the whole run, because a headless run never asks for a param sweep. And the
+crowd sampler I added in session 209 turned out to use running sums and not arrays. The first version of my
+own probe also broke the first rule of measuring: it allocated seventeen objects and a string *every frame*
+to do its checking, so it was partly measuring itself; once a second is plenty for a leak.
+
+**The keeper** is `test/pool-returns.test.mjs`, 3 tests, 4.5 s:
+
+- the identity over a busy 100-second run;
+- reuse, not just no losses - the busy pools must live at least twice as many lives as they build objects
+  (they actually live 49×, 66× and 8.7×);
+- and the sharpest claim I have ever gotten out of this suite: **a warm boot builds exactly zero new objects
+  when the same seed is flown again** - every single pool, `+0`. One bullet dropped anywhere and this builds
+  one. Proved to bite: patching `Pool.killAt` to vanish its object instead of parking it gave **314
+  violations in 30 seconds** (`.scratch/pool-break.mjs`).
+
+For the owner's perf pass, which is still the open PLAN item: the Node-side numbers say the pooling maths is
+sound and memory plateaus, but a real leak check belongs in DevTools on real hardware. What changed today is
+that pooling is now held by a test instead of by the design's good intentions.
+
+2739 → **2742** tests green. No shipped file changed, so no release.
