@@ -20901,3 +20901,43 @@ cliff - but the number that matters is the one taken on a real card.
 ### Next
 Unchanged, and all of it needs the owner: TRIBUTE at the keyboard (sound now, not pictures), the real-GPU
 plate read, and the replay viewer's watch-or-prove decision, which is written into PLAN.
+
+## Session 212 (2026-12-05) — Every release in the shelf, booted in a browser, and a test to keep it that way
+
+AGENTS says an old release stays playable exactly as it was, the owner's menu offers every one of them, and
+**nothing had ever checked it**. So: boot all 153 of them in a real browser.
+
+**Result: 153 of 153 fine.** Each one loaded, exposed `window.STARFALL`, and painted real pixels on its
+canvas (checked by reading the canvas back, not by trusting a boot). No throw, no missing module, no 404 on
+any file any of them asked for. 808 MB of shelf, and it holds. That is the first time this has been true and
+known rather than assumed.
+
+Then the static shape of the same question, as a test, because a browser cannot live in the suite:
+`test/release-shelf.test.mjs`, 4 tests, 65 ms over everything.
+
+- the manifest and the folders on disk agree both ways - a manifest entry with no folder is a dead menu row,
+  and a folder the manifest forgot is a release nobody can reach (153 each way, 1:1 today);
+- every release the menu offers has an `index.html` to play;
+- **a release never asks for a file it does not ship** - every local `src`/`href` in each page must exist in
+  its own folder (152 references today, all present);
+- and the working copy loads nothing that `tools/release.sh`'s `playable_items` list does not copy, which
+  is the AGENTS warning - *tell the script when the game starts using a new folder* - turned into a check
+  instead of a sentence.
+
+All four were proved to bite on a deliberately broken fixture in `/tmp` - a manifest entry with no folder, a
+page with a `missing.css`, a `widgets/` folder not in the copy list - and each failed with a message that
+says what to fix. A release test that cannot fail is worse than none, since it buys the belief.
+
+The one console noise the sweep found was instructive: **v1.9.16 asked for a favicon and got a 404**. Not
+breakage. A page with no icon makes the browser ask for `/favicon.ico` by itself, and Chromium caches that
+404 per origin, so the sweep saw it once - on the first release with no icon of its own - and never again.
+No release folder references a favicon file at all; the inline SVG icon arrived with 1.9.17 (the live page
+carries the reason in its own comment: a 404 in a console every playtester reads). So every release before
+1.9.17 would show it on a cold cache, and there is nothing to fix in one - old folders are not to be edited
+and a missing tab icon is not a broken game.
+
+Also worth keeping: the sweep is `.scratch/release-sweep.mjs`, a throwaway, and it needs the sandbox's
+server on :8090 and `playwright-core`, which is why it stayed a probe and not a tool. The numbers above are
+what it said on 2026-12-05; rerunning it takes about nine minutes for all 153.
+
+2735 → **2739** tests green. Reference run byte-identical. No shipped file changed, so no release.
