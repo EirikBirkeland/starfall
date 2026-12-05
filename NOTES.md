@@ -20704,6 +20704,38 @@ in the repository and it had no way to say it was read at a ceiling:
 Score, level, kills, shards, hull and the build string are untouched - it is a read-out, and the reference
 run is still byte for byte the run it was.
 
+### The grind: the rest of the long-window rows, re-taken on the rule
+Four rows left quoting a window longer than the rule, all re-run on the same seeds with the share printed:
+
+    turret      76% → 61%   dealt 0.942x / 0.944x   free 1.168x / 1.259x     (row quoted +9%; reads +17% / +26%)
+    attractor   75% → 59%   dealt 1.017x / 1.021x   free 1.289x / 1.292x     (its own 10m window: 51%)
+    tether      68% → 67%   dealt 0.839x / 0.883x   free 1.010x / 1.021x     (dash habit, as quoted)
+    bulletSpeed (swarm gun) 54%   dealt 1.029x / 1.012x   free 1.008x / 1.021x
+
+Two things in that table are worth more than the numbers.
+
+**The `attractor` row nearly found this on its own.** It left the fifteen-minute window with the words "by a
+quarter of an hour the deck is out of ranks, a level buys nothing and every column goes flat". The instinct
+was right and the reason was not: at ten minutes the out row is already at **51%** of its wave budget, so
+the column went flat because the arena became the constraint, not because the deck ran dry. A row that was
+half right is worth correcting rather than leaving, and its ten-minute yardstick is now marked as a
+ceiling compared against a ceiling - which is the one thing that keeps that comparison legitimate.
+
+**The share belongs to the build, not to the seeds.** `tether`'s three rows are 68%, **82%**, 67% - the
+`dealt` row is the fullest of the three because two levels spent on a tether are two levels not spent on
+the gun, and a build that kills less lets the arena stay nearer its budget. So the column has to be read
+on every row of a table and not taken as a constant from the control.
+
+And **nothing was re-tuned**, which is the part to keep: `turret` reads +17% where its row says +9%, and
+that is not a bug report. The direction holds, the weight sweep's shape holds, and the line's own reasoning
+holds. A size that moves with the window is a reason to write the window down, not a reason to move a
+number. `bulletSpeed` on the swarm is the clearest case - 0.988x at one window and 1.029x at another, and
+neither is the card's price; all that row ever claimed is that the number is not exactly 1.000x, and it
+isn't at either.
+
+That is every long-window quote in `BALANCE.upgrades` accounted for, and PLAN is back to one open item -
+the owner's real-GPU plate read.
+
 ### Notes on the way
 - Two probes were written and thrown away (`.scratch/crowd-probe.mjs`, `tribute-cost.mjs`,
   `tribute-draw.mjs`). The first version of the probe **reused one world across three runs** and
@@ -20718,11 +20750,9 @@ run is still byte for byte the run it was.
   now, and it is worth being honest that the order slipped.
 
 ### Next
-1. **Re-take the deck's long-window quotes on the five-minute rule** - `attractor` (600 s), `tether`,
-   `turret`, and `bulletSpeed` on the swarm - and mark the rest as taken elsewhere. The rule is decided
-   and written (tool header and PLAN); this is the grind, roughly four rows at three windows each. Do
-   **not** re-measure `pierce` on the arc or the lance: byte-identical nulls, a mechanism proof and not a
-   price. `mines` and `magnetar` already carry their three-window tables, so the family's shape is known.
-2. The rest of session 207's list: look at TRIBUTE's card and listen to a run with the build; then a
-   fourth boss or the replay viewer.
-3. Still the only unchecked PLAN item: the owner's real-GPU plate read.
+1. Look at TRIBUTE's card and listen to a run built on it (`.scratch/tribute-card.png`, `-taken.png`):
+   fifty mines standing and a landing sound two to four times a second is the one thing no bot can judge.
+2. Then the two After-1.0 ideas still untried: a fourth boss, or the replay viewer off a seed and a fixed
+   step.
+3. The only unchecked PLAN item is the owner's real-GPU plate read - nothing in this session is blocked on
+   measurement, since every long-window quote is now either re-taken on the rule or marked a null.

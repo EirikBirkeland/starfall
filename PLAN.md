@@ -2138,10 +2138,17 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       needing a customer the bots do not have stays a floor until a human reads it, and no weight moves
       on data whose windows disagree by more than the card weighs. Session 208, NOTES.
 
-- [ ] Re-take the deck's long-window quotes on the five-minute rule above and mark the rest as taken
-      elsewhere: `attractor` (600 s), `tether`, `turret`, and `bulletSpeed` on the swarm. Do **not**
-      re-measure `pierce` on the arc or the lance: those are byte-identical nulls, a mechanism proof and
-      not a price. `mines` and `magnetar` already carry their three-window tables.
+- [x] Re-took the deck's remaining long-window quotes on the five-minute rule, same seeds, each with its
+      share: `turret` free ranks read **1.168x score / 1.259x damage at 61-76%** against the +9% its row
+      quoted; `attractor` 1.289x / 1.292x at 59-75%, and its own ten-minute window sits at **51%** of
+      budget - which is why that row's instinct to leave the fifteen-minute window was right even though
+      it blamed the deck running out of ranks; `tether` dealt 0.839x and free 1.010x, with its dealt row
+      fuller (82%) than its own out row (68%) because a tether spends levels on not-killing;
+      `bulletSpeed` on the swarm 1.029x dealt at 54%, still not 1.000x, which is all that row claims.
+      **No weight moved**, and each row says so with its numbers: a size that moves with the window is
+      not a reason to re-tune when the direction, the sweep shape and the reasoning all hold. Left alone
+      deliberately: `pierce` on the arc and on the lance are byte-identical nulls - a mechanism proof,
+      which a ceiling cannot fake. Session 208, NOTES.
 
 - [x] A third synergy: **FROSTBITE**, chill 3 + damage 3. A body that dies cold is given the
       rank-five shatter early: the cold death comes apart for its frost's weight, chills what it

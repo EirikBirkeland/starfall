@@ -83,7 +83,10 @@
 // **the aware hand at five minutes, with the share printed**, which is the one place that hand is both
 // alive and near its budget; read a fifteen-minute row as an endless note, and a two-minute row on a
 // weak hand as a reading of the survival cliff at its own edge. A number quoted at any other window
-// should say which, and say its share, in the same breath.
+// should say which, and say its share, in the same breath. And read the share on every row and not just
+// the first: it belongs to the build and not to the seeds, and it moves between the three conditions of
+// one table - `tether`'s dealt row stands at 82% of budget against its own out row's 68%, because two
+// levels spent on a tether kill *less*, and a build that kills less lets the arena stay fuller.
 //
 // What is measured is the run, because these are the lines the power ladder cannot see: a knot of
 // bodies that cannot die never walks anywhere, never drops a shard and never gets picked up, so

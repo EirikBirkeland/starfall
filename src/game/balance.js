@@ -1008,10 +1008,13 @@ export const BALANCE = {
       // through to the next body and never a spent one to turn onto something else. The shot-speed
       // line is not on the list, because a shell does travel and the line does move the run when it is
       // raised (126,904 with five free ranks against 128,405 with none - `tools/line-ab.js --line
-      // bulletSpeed --weapon swarm --seeds 4 --seconds 900`). That is 0.988x, which is no claim that
-      // the card is worth anything - the shot-speed line is a weak card on every gun that *can*
-      // spend it - but the number moved, where the other two read exactly 1.000x, and the gap between
-      // a card worth little and a card that is not a card at all is exactly that. test/missiles.test.mjs
+      // bulletSpeed --weapon swarm --seeds 4 --seconds 900`). That is 0.988x, which is no claim that the
+      // card is worth anything - the shot-speed line is a weak card on every gun that *can* spend it -
+      // but the number moved, where the other two read exactly 1.000x, and the gap between a card worth
+      // little and a card that is not a card at all is exactly that. Retaken at the five-minute rule this
+      // file now asks for, it reads 1.029x dealt and 1.008x free of the score with the arena at 54% of
+      // its wave budget - a swarm run is the most drained of any row in this file, because that gun kills
+      // faster than anything else at the same depth. Either window, it is not 1.000x. test/missiles.test.mjs
       // holds the mechanism.
       cannotSpend: ['pierce', 'ricochet'],
       // PLAN's three pulls a second, and it is the middle rate of the five: the pulse pulls four and
@@ -3844,6 +3847,14 @@ export const BALANCE = {
       // ever tied by a dash. Every number below is therefore measured on the bot that presses it -
       // which is why they are all marked with the habit they were read on.
       //
+      // RETAKEN at the five-minute rule (session 208), dash habit on: out 32,079 score and 14,326
+      // damage with the arena at 68% of its wave budget, dealt 0.839x / 0.883x, free 1.010x /
+      // 1.021x. Look at which row is fullest - `dealt` stands at **82%** of budget against the out
+      // row's 68%, because a build that spends two levels on a tether kills *less* and so lets the
+      // arena stay nearer its budget. The crowd column is a property of the build, not of the seeds,
+      // and it moves between three rows of one table. Weak-to-neutral here as at the long window, so
+      // the weight stands.
+      //
       // Read with the habit that shipped until 0.10.19, which pressed the dash at anything within
       // 170 px and so spent a thread every few seconds:
       //
@@ -4044,6 +4055,14 @@ export const BALANCE = {
       // standing a rank-five crew in a knot of thirty bodies that never leave, where every gun has a lock
       // for ever and a rank is five more guns on the same pile. In a run the crowd walks *through* a fence
       // instead of standing in it, and the same five ranks are worth +9% of a run.
+      //
+      // RETAKEN at the five-minute rule this file now asks for (session 208), same six seeds: out
+      // 30,012 score and 13,608 damage with the arena at 76% of its wave budget, dealt 0.942x /
+      // 0.944x at two ranks taken, free **1.168x / 1.259x** at 61%. So the five ranks are worth
+      // nearer +17% of a run's score and +26% of its damage than the +9% quoted above: the shape the
+      // sweep found is unchanged, and the size was read at a window where the arena - not the fence -
+      // was already the constraint. The weight sweep below was taken the same way and has not been
+      // re-run; it is what priced the line, and its decimals belong to its own window.
       // The instrument is `tools/line-ab.js --line turret`, swept over the whole plausible range of this
       // one number rather than read off one setting, because a single setting of it would have had to be
       // judged and there is nothing here to judge it against - the columns move by a few percent and the
@@ -4145,7 +4164,12 @@ export const BALANCE = {
     // Measured with `tools/line-ab.js --line attractor --seeds 6 --seconds 600 --stats
     // collected,level`, the aware bot that never dashes. The window is ten minutes and not the tool's
     // fifteen on purpose: by a quarter of an hour the deck is out of ranks, a level buys nothing and
-    // every column goes flat - which is exactly the window *not* to price a card in. The yardstick is
+    // every column goes flat - which is exactly the window *not* to price a card in. Session 208 found
+    // why it goes flat, and it is the arena and not the deck: the out row sits at **51% of the wave
+    // budget** at ten minutes against 75% at the five-minute rule this file now asks for. Re-run
+    // there, the same five ranks read dealt 1.017x / 1.021x and free 1.289x / 1.292x of score and
+    // damage. The sweep below and the yardstick beside it were both read at ten minutes, so they
+    // compare a ceiling to a ceiling, which is the one thing that keeps comparing them honest. The yardstick is
     // the DAMAGE line, measured the same way on the same six seeds, where out / dealt / free read
     // 1.000x / 1.070x / 1.312x of the score and 1.000x / 1.109x / 1.515x of the damage:
     //

@@ -758,8 +758,8 @@ export function playOneRun(game, options) {
   //     damage ratios are a ceiling rather than a measure.
   //
   // Sampled every frame rather than averaged at the end because both numbers move a long way over a
-  // run: a bare build sits at the budget for its first minute and drifts under it as the budget grows
-  // faster than a starting build can kill.
+  // run: a bare build holds 96% of its budget at two minutes, 64% by three and the 40s by four, as the
+  // budget grows 64 points a minute faster than a starting build can kill.
   let crowdSum = 0;
   let fullSum = 0;
   while (frames < frameLimit) {
