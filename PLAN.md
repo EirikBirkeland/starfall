@@ -1378,6 +1378,22 @@ When every item above is ticked, go back to the first unchecked item of mileston
       bot worse: its rungs are untouched and every number above is the middle of a batch of them, 48
       seeds where a single reading would have been a coin flip.
 
+      **And the ship's own numbers have now been swept, which closes the easy way out of that gap**
+      (session 205, `tools/motion-ladder.js`: three levers - the engines' top speed, the dash's wait,
+      the dash's reach - each flown at the shares of the shipped number a card ladder would span, 24
+      seeds of the careless hand, paired seed against seed against the ship). **The engines are the
+      one lever with a shown answer and it is shown against a card**: a third more speed than the
+      Wisp's is *shown worse* on 20 of 24 seeds (p = 0.002, median 0.65x the score), the middle of the
+      batch's deaths falls from 2m33s to 1m59s, the band empties from 3 of 22 to 0 of 24, and the
+      drifter - the slowest, most numerous body in the arena - rises to 50% of the deaths and 46% of
+      the hulls. Movement here is all-or-nothing keys, so speed is a precision cost and not only a
+      survival bonus, and the shipped 320 px/s sits at the top of the curve with 256, 288, 371 and
+      448 all reading under it. **The two dash levers cannot be priced at all**, and the reason is a
+      fact about the game rather than about the batch: a 60% shorter dash wait buys three dashes in
+      five minutes (15.0 -> 18.0 a run), because what bounds a player's dashes is how often the ship
+      gets cornered and not how long it waits. So a control card built on any of these three would be
+      a card that sells the player less of the game, and the gap above still wants its mechanic.
+
       **The mechanism of the cliff, measured afterwards** (session 136, by the hit-rate column
       `tools/run-shape.js` now prints - the middle run's own hull losses since the previous row, read
       off each run rather than off the difference of two slices' medians). On 48 seeds those losses a

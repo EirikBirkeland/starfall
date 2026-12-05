@@ -20349,3 +20349,93 @@ tests to keep in step.
 1. Play a run deep enough to hold THERMAL SHOCK + KINDLING + FROSTBITE; that is now an award worth
    chasing and the natural end of a build.
 2. First-two-minutes verdict, owner's real-GPU plate read.
+
+## Session 205 - the ship's own numbers are not a lever: a control card priced before it was built
+
+### What was asked for
+Session 197 built CONCUSSION (shot knockback), found it made the reference build worse, reverted it and
+left one line: *a control line that pays, priced before it is shipped*. Every dial swept for PLAN's
+`4:00-9:00` band so far has been a number about the crowd or about the gun, and PLAN's own answer to
+the gap names the missing one - "what decides a careless run's life is where the ship is standing, and
+no number in `balance.js` is about where the ship is standing". So this session priced the three
+numbers a control card could be built from, **before building any of them**.
+
+### The instrument: `tools/motion-ladder.js`
+Three levers, each flown at the shares of the shipped number a card ladder would span - the engines
+(`ships.<ship>.maxSpeed`, 80/90/100/116/140%), the dash's wait
+(`ships.<ship>.dashCooldown`, 40/60/100/136%) and the dash's reach (`player.dash.distance`,
+68/86/100/136/173%). The shipped number is read off `BALANCE` at run time and is always in the list,
+so the tool cannot price a number the game does not read.
+
+- **The verdict is bought with the score**, the way `tools/dash-habit.js` buys it: a hand can stretch
+  the deaths out by running all game and make half the score. The middle of the deaths is printed
+  beside it because that is the number the band is read in.
+- **Every row is paired against the ship's own row seed by seed** (`tools/headless/pairs.js`), so a
+  row is *shown* better or worse only when the sign test agrees with the median ratio. On 24 seeds
+  most rows say `no call`, and that is the honest answer rather than a ratio read off a jiggle.
+- **One boot per process**: every row, including at `--shards 1`, is played by a child of the tool
+  (`--play-only`), because a row puts a number on `BALANCE` and a child that exits cannot leave the
+  patch behind. `tools/headless/patch.js` does the writing, leaf by leaf.
+- 14 tests in `test/motion-ladder.test.mjs`: every lever's path is the leaf the ship body is built
+  from; a ladder always holds the ship whatever it was asked for; a patch is put back; and each
+  branch of the verdict - shown better, shown worse, no call, nothing to compare - is held by made-up
+  rows, so the arithmetic cannot quietly turn a coin flip into a finding.
+
+### What it read (24 seeds, a 5-minute window, the careless hand: human eyes, a die for the cards)
+
+**The engines are the one lever with a shown answer, and it is shown against the card.** With no dash
+at all - the hand every number in NOTES was measured on:
+
+| speed | of ship | middle death | in band | seeds | median score |
+|-------|---------|--------------|---------|-------|--------------|
+| 256   | 80%     | 2m10s        | 1/20    | 11/24 | 0.97x        |
+| 288   | 90%     | 2m05s        | 0/22    | 9/24  | 0.85x        |
+| **320** | **ship** | **2m33s**  | **3/22** | -     | -            |
+| 371   | 116%    | 2m19s        | 1/23    | 7/24  | 0.75x        |
+| 448   | 140%    | 1m59s        | 0/24    | **20/24 shown worse, p = 0.002** | **0.65x** |
+
+A third more speed costs 35% of a careless run's score, empties the band (3 of 22 in it becomes 0 of
+24), and every other depth reads under the ship. With the shipped `escape` dash habit on, 448 is
+still shown worse (18 of 24, p = 0.023, 0.78x) and the shape holds. The mechanism is visible in the
+deaths table: at 448 the drifter takes **50% of the deaths and 46% of the hulls** against 36% and 24%
+at the ship's speed (`tools/run-shape.js`, same seeds) - a faster ship crosses ground it did not
+choose to and gets run down by the slowest, most numerous body in the arena. Movement in this game is
+all-or-nothing keys, so speed is a precision cost and not only a survival bonus. **A speed card would
+be a card that makes the player worse at the game it is sold in.** Declined.
+
+**The two dash levers cannot be priced, and the reason is in the columns.** On the same seeds with the
+dash habit on: the wait at 40% (1.0 s) leans +13% of the score on 16 of 22 comparable seeds - a coin -
+and at 60% it is 1.01x on 13 of 19; nothing is shown. The reach reads within ±15% at every depth and
+nothing is shown. **A 60% shorter wait buys three dashes in five minutes** (15.0 -> 18.0 per run):
+the binding constraint is how often the ship gets cornered, not how long it waits, which is why a
+cooldown card has almost nothing to sell. That is the answer to session 197's first candidate too.
+
+**One free reading fell out of the two hands.** The same 24 seeds, the same policy and picks, with and
+without the dash: the ship stands at **2m33s and 3,031** a run and with the `escape` habit at
+**3m54s and 4,838** - the habit is worth 59% of a careless run's score, which is `tools/dash-habit.js`
+saying the same thing on the hand the band is read on.
+
+### What this closes
+The open line from session 197 is answered: **a control line does not pay, and the three levers it
+could have been built from are measured.** The engines are shown to cost a run its score; the dash's
+wait and reach are not levers a batch can move. What is left of PLAN's gap - "a mechanic that punishes
+being cornered instead of killing for it" - is still a mechanic, and it is not any of these numbers.
+The next idea costs one command: `node tools/motion-ladder.js --values ...`.
+
+### Verification
+- `node --test`: **2,703 -> 2,717 green** (14 new).
+- `node tools/simulate.js --seed 20261006 --trace`: unchanged **73,953 / level 56 / 3,870 kills /
+  4,840 shards / hull 3** - nothing in `src/` was touched, and this session measured the game rather
+  than editing it.
+- `node --check` on both new files; the flight's own numbers are in `.scratch/motion-escape.txt` and
+  `.scratch/motion-off.txt`.
+
+### Released
+**1.9.42.** `tools/motion-ladder.js`: what the ship's own movement numbers are worth.
+
+### Next
+1. If a control card is ever wanted again, it has to be a lever that is not one of these three - and
+   `tools/motion-ladder.js --values` prices a new share in minutes, before a build.
+2. Play FROSTBITE, a late PULSAR and TRILOGY for feel; those are still the newest things and the only
+   readings that need eyes.
+3. First-two-minutes verdict, owner's real-GPU plate read.
