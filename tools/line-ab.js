@@ -50,6 +50,31 @@
 // number quoted for a dash line without it is a number about a bot that never dashes. Which habit -
 // the get-out, or the dive-in it replaced - is `--dash-habit` (tools/dash-habit.js).
 //
+// **And read the `crowd` column before you read the ratios.** It is the mean number of bodies
+// standing in the arena over the run and, in brackets, the mean share of the arena's budget those
+// bodies were worth - and together they say whether the run's damage column can mean anything at all.
+// game/waves.js is a budget and not a clock: the director keeps the crowd at `crowdBudget` points of
+// enemy and opens room either as the budget grows or as bodies die. A row sitting at the budget is a
+// run where the *build* is the constraint, every kill bought room for another body, and the damage
+// column is a measure of the card. A row sitting well under it is a run where the *arena* is the
+// constraint - the build is killing everything that arrives, the arrival rate is the budget's own
+// growth, and the damage the run did is what the arena paid out. An added source cannot add to that;
+// it can only finish bodies sooner. A ratio printed against a low share is noise around a number that
+// could not move.
+//
+// This is not a hypothetical. Session 207 priced the tribute synergy (mines 3 + magnetar 3) at a
+// five-minute window and got 0.994x/1.017x of a run's damage while **six and a half times the mines
+// went off**, and explained it as "the build out-kills its spawner" - which the crowd column then
+// disproved: the arena still held twenty bodies. Sampling the budget share frame by frame over a run
+// is what found it - a bare run sits at 96% of its budget in the first minute and drifts into the 40s
+// by the fifth, because the budget grows `waves.crowdPerMinute`, 64 points of enemy a minute, and no
+// starting build can be far behind that. The five-minute rows were a ceiling for a reason this tool
+// could not state, and the two-minute rows - where the same card read +5.5% - were not.
+//
+// Both numbers move over a run, which is why they are means over every frame and not a reading at the
+// end: tools/headless/bot.js samples them after every step and hands back the mean, and a row's share
+// falling through a window is the shape of a build pulling away from its arena.
+//
 // What is measured is the run, because these are the lines the power ladder cannot see: a knot of
 // bodies that cannot die never walks anywhere, never drops a shard and never gets picked up, so
 // `tools/power-ladder.js` prints 1.00x for a line worth a tenth of a run. What the ladder is for -
@@ -247,6 +272,11 @@ async function measure(game, condition, id, opts) {
     damage: median(summaries.map(damageOf)),
     seconds: median(summaries.map((s) => s.seconds)),
     ranks: median(summaries.map((s) => s.stats.ranks[id])),
+    // The middle run's own mean crowd and mean share of the budget, both sampled by the hand that
+    // flew it (tools/headless/bot.js) and neither a mean of means: a batch of runs is lopsided and
+    // the same argument `median` is here for applies to these two as well.
+    crowd: median(summaries.map((s) => s.crowd)),
+    full: median(summaries.map((s) => s.full)),
     extras,
   };
 }
@@ -272,7 +302,7 @@ console.log('');
 
 const base = results[0];
 const header = ['line', 'alive', 'median time', 'median score', 'vs first', 'median damage',
-  'vs first', 'ranks taken'].concat(opts.statKeys.map((key) => key));
+  'vs first', 'crowd', 'ranks taken'].concat(opts.statKeys.map((key) => key));
 const rows = results.map((row) => [
   row.condition,
   row.atCap + '/' + row.runs,
@@ -281,6 +311,7 @@ const rows = results.map((row) => [
   base.score === 0 ? '-' : (row.score / base.score).toFixed(3) + 'x',
   int(row.damage),
   base.damage === 0 ? '-' : (row.damage / base.damage).toFixed(3) + 'x',
+  dec(row.crowd, 1) + ' (' + Math.round(row.full * 100) + '%)',
   dec(row.ranks, 1) + ' of ' + BALANCE.upgrades[opts.line].ranks,
 ].concat(row.extras.map((value) => dec(value, 1))));
 
@@ -296,9 +327,13 @@ console.log(table(
     + (changed.length > 0 ? ', with ' + changed.join(', ') : ''),
   'the middle run of each batch, against the first condition listed. `damage` is everything the\n'
   + 'run took off bodies summed over every kind (game/tally.js keeps the sheet), which is the number\n'
-  + 'a line that adds a source can move even when the score cannot. `ranks taken` is what the bot\n'
-  + 'helped itself to: `dealt` with a 0 in that column means the bot never spent the card at all.',
-  'lllrrrrl',
+  + 'a line that adds a source can move even when the score cannot. `crowd` is the mean number of\n'
+  + 'bodies standing in the arena and, in brackets, the mean share of the arena\'s budget they were\n'
+  + 'worth - read it before the ratios: a row sitting well under its budget is a build killing\n'
+  + 'everything the arena sends, and its damage column is what the arena paid out rather than a\n'
+  + 'measure of the card. `ranks taken` is what the bot helped itself to: `dealt` with a 0 in that\n'
+  + 'column means the bot never spent the card at all.',
+  'lllrrrrll',
   header,
   rows,
 ));

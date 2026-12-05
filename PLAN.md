@@ -2111,6 +2111,16 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       award **QUARTET** (hold every synergy in one run, 240 dust) so the table has something to award.
       Session 207, NOTES.
 
+- [x] `tools/line-ab.js` grew a **`crowd` column** - the mean bodies standing, and the mean share of
+      the arena's budget they were worth, sampled every frame of every run - because session 207 priced
+      a synergy at 0.994x/1.017x of a run's damage with **six and a half times the mines going off**
+      and had no way to say why. `game/waves.js` is a budget and not a clock: once a build kills
+      everything the arena sends its crowd falls under the budget, the arrival rate becomes the ceiling
+      and the damage column stops being a measure of the card. A five-minute row reads 58% of budget,
+      a two-minute row 82% - which is the difference between a reading and a ceiling, and it is now
+      printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
+      Session 208, NOTES.
+
 - [x] A third synergy: **FROSTBITE**, chill 3 + damage 3. A body that dies cold is given the
       rank-five shatter early: the cold death comes apart for its frost's weight, chills what it
       catches and can chain, through `game/chill.js shatterAt`. The card reuses the shatter's own spec

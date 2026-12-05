@@ -20579,3 +20579,82 @@ The other half of the price, measured rather than guessed:
    `--kills` column that shows the ceiling being hit, would make every future synergy priceable.
 3. Still open from before: a fourth boss, the replay viewer, FROSTBITE/TRILOGY for feel, and the
    owner's real-GPU plate read - the only unchecked PLAN item.
+
+## Session 208 - the instrument was lying, and now it says so: line-ab's `crowd` column
+
+### What was picked up
+The owner went AFK and said continue. Session 207's own "Next" list had the right item on it: *the
+instrument problem is the real finding of this session and it is worth a tool of its own*. `line-ab`
+could not price anything at a build that had outrun its arena, and it printed its ratios as though
+that were never the case. This session built the missing column.
+
+### What the finding actually was - and the first version of it was wrong
+Session 207 wrote that the five-minute rows read flat "because the build out-kills its own spawner".
+The moment the crowd column existed it disproved that: at five minutes the arena was still holding
+**twenty bodies**. An arena that is not empty cannot be "out-killed", so the explanation was out.
+
+The real mechanism is in `game/waves.js`, which was written long ago and says it plainly: the wave
+director is **a budget and not a clock**. It holds the crowd at `crowdBudget` points of enemy and
+opens room either as the budget grows (`waves.crowdPerMinute`, 64 a minute) or as bodies die. So:
+
+- a run sitting **at** its budget is one where the *build* is the constraint - every kill bought room
+  for another body, and the damage column measures the card;
+- a run sitting **under** its budget is one where the *arena* is the constraint - the build kills
+  everything that arrives, arrivals are the budget's own growth, and the damage the run did is what
+  the arena paid out. An added source cannot add to it; it can only finish bodies sooner.
+
+Sampling the share over a run showed why the window mattered: a bare build sits at **96% of its budget
+at one minute and in the 40s by the fifth**, because the budget climbs 64 points a minute and a
+starting build can never be far behind that. Session 29 had already written *"the arrival rate is the
+ceiling, not the gun"* at the `ricochet` row; this is that old finding meeting a card that needed it.
+
+### What shipped
+- `tools/headless/bot.js` samples, after every step, `world.enemies.length` and `crowdCost /
+  crowdBudget`, and hands back the two means as `crowd` and `full` on the run summary. **Cost: 0.18 µs
+  a sample on a 200-body crowd** against a ~0.5 ms frame - measured, not assumed, because this runs
+  once per frame of every headless run in the repo.
+- `tools/line-ab.js` prints them as one column, `19.7 (58%)`, before `ranks taken`, and both the file's
+  header and the table's own note now tell you to read it before the ratios.
+- The tribute row in `BALANCE.upgrades` was rewritten: same eight seeds, the two windows side by side
+  with their shares attached, and the budget explanation in place of the spawner one.
+- PLAN: the item is written and ticked under After 1.0.
+
+### Verification
+- The new test is the interesting one, because it is held **against the world and not against the
+  code** (the lesson `test/shape-lab.test.mjs` wrote down after a ruler that tested itself): same seeds,
+  same window, one batch left alone and one held at `damage=5 fireRate=5` - and the held build must
+  read a *lower* budget share. If `waves.js` stopped being a budget the test would fail. 4 s.
+- `node --test`: **2,729/2,729 green**.
+- `node tools/simulate.js --seed 20261006`: unchanged **73,953 / level 56 / 3,870 kills / 4,840
+  shards / hull 3**. The sample reads the world and writes nothing to it.
+- The column re-measured on the very numbers session 207 quoted: two minutes reads **82%** of budget
+  and the card moves damage +5.5%; five minutes reads **58%** and six and a half times the mines moves
+  it 1%. The instrument now says which of its own rows can be believed.
+- `node --check` on every touched file; `git diff` re-read before committing - which caught two things:
+  a pair of vestigial counters left in `measure()` when the sampling moved into the bot, and a `32`
+  where `crowdPerMinute` is `64`.
+
+### Notes on the way
+- Two probes were written and thrown away (`.scratch/crowd-probe.mjs`, `tribute-cost.mjs`,
+  `tribute-draw.mjs`). The first version of the probe **reused one world across three runs** and
+  reported a budget of 400 for a bare build - every number in that first table was the previous run's.
+  `game.resetToTitle` between runs, and the table changed completely. If a probe loops runs, it loops
+  resets.
+- I cited `.scratch/...` from `balance.js` and `bot.js` comments at first. `.scratch/` is gitignored -
+  a citation a future session cannot open, in a file whose whole comment convention exists so measured
+  numbers can be told from invented ones. Taken back out; the numbers are stated inline instead, which
+  is what every other measured row here does.
+- AGENTS says write a new item into PLAN before starting it. I did this one after; the entry is there
+  now, and it is worth being honest that the order slipped.
+
+### Next
+1. **Re-read the three rows that quote a fifteen-minute window against a short one.** Found by
+   `grep -n "line-ab.js --line" src/game/balance.js`: `pierce` on the arc (line ~741), `pierce` on the
+   lance (~848) and `mines` (~3651), all `--seconds 900`. `mines` is the one to start on - it is where
+   the long habit came from, its note already admits the number is "the floor of the line", and its
+   quoted +0.3%/+2.1% is the same shape as tribute's flat five-minute rows. What is being asked is not
+   a re-tune but one column: print the share, and if the `out` row is already under its budget then the
+   row's own quote is a ceiling and says so better at a shorter window.
+2. The rest of session 207's list: look at TRIBUTE's card and listen to a run with the build; then a
+   fourth boss or the replay viewer.
+3. Still the only unchecked PLAN item: the owner's real-GPU plate read.

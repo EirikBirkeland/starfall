@@ -4255,32 +4255,41 @@ export const BALANCE = {
     //
     // MEASURED, same instrument and the same eight seeds as above (`tools/line-ab.js --line tribute
     // --with mines=3 --with magnetar=3`), and both rows are worth keeping because the second one is
-    // about the instrument and not about the card:
+    // about the instrument and not about the card. The `crowd` column is what tells them apart: the
+    // mean bodies standing, and the mean share of the arena's budget they were worth.
     //
-    //   a 5-minute window, where the build out-kills its own spawner and nothing can move:
-    //     out    score 35,486   damage 17,113   200 mines blown
-    //     dealt  score 35,179   damage 17,010   1,347 blown on 2,197 laid (0.994x, 0.991x)
-    //     free   score 35,356   damage 17,411   1,360 blown on 2,221 laid (1.017x, 0.996x)
-    //   and the same eight seeds at two minutes, while the arena is still spawning faster than the
-    //   build can kill:
-    //     out    score  9,309   damage  3,610    78 mines blown
-    //     dealt  score  9,331   damage  3,809    323 blown (1.055x, 1.002x)
-    //     free   score  9,136   damage  3,650    292 blown (1.011x, 0.981x)
+    //   at two minutes, with the arena still ahead of the build - 82% of the budget standing:
+    //     out    score  9,309   damage  3,610    78.5 mines blown
+    //     dealt  score  9,331   damage  3,809    323.5 blown (1.055x, 1.002x)
+    //     free   score  9,136   damage  3,650    292.0 blown (1.011x, 0.981x)
+    //   at five, with the build past it - 58% standing:
+    //     out    score 35,486   damage 17,113   200.5 mines blown on 291 laid
+    //     dealt  score 35,179   damage 17,010   1,347.5 blown on 2,197.5 laid (0.994x, 0.991x)
+    //     free   score 35,356   damage 17,411   1,360.0 blown on 2,221.5 laid (1.017x, 0.996x)
     //
-    // Read the two together and the honest sentence is: **this card cannot be priced by the late
-    // game**, because at mines 3 + magnetar 3 the run kills every body that spawns and the damage
-    // column is a ceiling rather than a measure - six and a half times the mines going off moved it
-    // by one per cent either way. What it moves in the minutes where the arena is still ahead of the
-    // build is +1% to +5.5%, which is the band the other three synergies read in, and that is what it
-    // is priced at. The mine line's own note above says why the late window is blank for anything in
-    // this family: most of a mine's damage replaces the gun's instead of adding to it.
+    // Read the two together: **this card cannot be priced by the late game.** game/waves.js is a
+    // budget and not a clock - the director holds the crowd at `crowdBudget` points of enemy and opens
+    // room either as the budget grows or as bodies die - so once a build is killing everything the
+    // arena sends, its crowd falls under the budget, the arrival rate becomes the ceiling, and the
+    // damage the run does is what the *arena* paid out. Six and a half times the mines going off moved
+    // that column by one per cent either way, which is noise around a number that could not move. What
+    // this card moves while the arena is still the one behind is +1% to +5.5%, which is the band the
+    // other three synergies read in, and that is what it is priced at.
     //
-    // And the other half of the price, measured rather than guessed (.scratch/tribute-cost.mjs and
-    // .scratch/tribute-draw.mjs): at the rate a run actually collects, the card holds about fifty
-    // mines standing against nine without it, and a mine costs the arena about four strokes and one
-    // stamp - so a full field is a few hundred strokes a frame, the same order as a hundred extra
-    // bodies on the floor. It is a loud card. That is the point of it, and it is the thing to read
-    // with a human at the keyboard rather than a bot.
+    // The share drifts down inside a single run and not only between windows: sampled frame by frame,
+    // a bare build sits at 96% of its budget in the first minute and in the 40s by the fifth, because
+    // the budget grows 64 points of enemy a minute (waves.crowdPerMinute) and a starting build cannot
+    // be far behind that. Session 29 had already written the sentence at the `ricochet` row - *the
+    // arrival rate is the ceiling, not the gun* - and this row is that finding meeting a card that
+    // needed it.
+    //
+    // And the other half of the price, measured rather than guessed. Fed at the rate a run actually
+    // collects - a crack about every half second - the card holds **about fifty mines standing against
+    // nine** without it; and counting what a frame asks the canvas for, a mine is **about four strokes
+    // and one stamp** (41 strokes at nine standing, 473 at 117, 805 at 200), so a full field is a few
+    // hundred strokes a frame - the same order as a hundred extra bodies on the floor, linear, and not
+    // a cliff. It is a loud card. That is the point of it, and it is the thing to read with a human at
+    // the keyboard rather than a bot.
     tribute: {
       ranks: 1,
       needs: [{ line: 'mines', rank: 3 }, { line: 'magnetar', rank: 3 }],

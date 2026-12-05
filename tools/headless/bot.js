@@ -34,6 +34,7 @@ import { resetDodge, setDial, theHuman } from './human.js';
 import { LOOT_HABITS, FORAGE, lootHabitOf, resetForage } from './loot.js';
 import { isSynergy, lineOf } from '../../src/game/upgrades.js';
 import { makeEnemy } from '../../src/game/kinds.js';
+import { crowdBudget, crowdCost } from '../../src/game/waves.js';
 import { Rng } from '../../src/core/rng.js';
 
 /** One 60 Hz frame. The harness drives fixed steps so runs replay exactly. */
@@ -742,6 +743,25 @@ export function playOneRun(game, options) {
   // place a tool can see the reward rhythm at all, and a fingerprint alone would not say which
   // change was the well emptying the arena.
   let vacuums = 0;
+  // What the arena was doing while the run flew, one sample a frame after the step, because the frame
+  // is the only place it can be seen from - `stats()` is read once, at the end.
+  //
+  //   crowd  how many bodies were standing, which is how busy the arena was;
+  //   full   what those bodies were worth against the arena's budget, which is whether the *build* was
+  //     ahead of the arena. game/waves.js is a budget and not a clock: the director keeps the crowd at
+  //     `crowdBudget` points and opens room either as the budget grows or as bodies die. A run whose
+  //     crowd sits at the budget is one where the build is the constraint and every kill bought room
+  //     for another body; a run sitting well under it is one where the arena is the constraint, the
+  //     build is killing everything that arrives, and the damage the run did is what the *arena* paid
+  //     out - so an added source cannot add to it, it can only finish bodies sooner. tools/line-ab.js
+  //     prints the two together as its `crowd` column, and a row whose share is low is a row whose
+  //     damage ratios are a ceiling rather than a measure.
+  //
+  // Sampled every frame rather than averaged at the end because both numbers move a long way over a
+  // run: a bare build sits at the budget for its first minute and drifts under it as the budget grows
+  // faster than a starting build can kill.
+  let crowdSum = 0;
+  let fullSum = 0;
   while (frames < frameLimit) {
     botFrame(game, opts.policy, picks);
     // Before the step and not after it: the dash goes whichever way the keys mean at the step that
@@ -749,6 +769,9 @@ export function playOneRun(game, options) {
     if (dash) dash(game);
     game.step(FRAME_MS);
     frames++;
+    crowdSum += game.world.enemies.length;
+    const budget = crowdBudget(game.world);
+    fullSum += budget > 0 ? crowdCost(game.world) / budget : 0;
     // "Start the run already five minutes in", asked honestly: the launch zeroes the clock and
     // then this puts it where the tool asked, before the second frame is simulated. The whole
     // difficulty curve reads `elapsed` - the crowd budget, the hull scale, the boss schedule -
@@ -851,6 +874,11 @@ export function playOneRun(game, options) {
     // out - which is a committed walk, not a give-up, and has to be readable as that.
     gaveUp: FORAGE.gaveUp,
     seconds: +(frames * FRAME_MS / 1000).toFixed(2),
+    // The mean number of bodies standing in the arena over the run, and the mean share of the arena's
+    // budget those bodies were worth - the two numbers that say whether this run's damage column can
+    // move at all (tools/line-ab.js prints them together).
+    crowd: frames === 0 ? 0 : +(crowdSum / frames).toFixed(2),
+    full: frames === 0 ? 0 : +(fullSum / frames).toFixed(3),
     stats: game.stats(),
     screen: game.screen,
     storage: Object.assign({}, game.storage),
