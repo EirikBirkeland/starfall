@@ -703,6 +703,35 @@ export function printedFor(code) {
 /** Every place the harness knows how to print. A test holds this list against the game's own keymap. */
 export function printedCodes() { return [...PRINTED.keys()]; }
 
+/**
+ * A deep copy of an event with every function left out, which is what makes a recorded event
+ * something JSON can carry and a second process can hand back.
+ *
+ * The stub's events are small literals with a `preventDefault` on them (and, for a touch, a
+ * `changedTouches` list of plain points), so dropping the functions is the whole of the work - and
+ * replay re-attaches a `preventDefault` of its own, because the game asks for one and would throw
+ * without it.
+ */
+function plainForReplay(value) {
+  if (value === null || typeof value !== 'object') {
+    return typeof value === 'function' ? undefined : value;
+  }
+  if (Array.isArray(value)) {
+    const list = [];
+    for (const item of value) {
+      const copy = plainForReplay(item);
+      if (copy !== undefined) list.push(copy);
+    }
+    return list;
+  }
+  const out = {};
+  for (const key of Object.keys(value)) {
+    const copy = plainForReplay(value[key]);
+    if (copy !== undefined) out[key] = copy;
+  }
+  return out;
+}
+
 export async function bootGame(options) {
   const opts = options || {};
   const root = opts.root || process.cwd();
@@ -832,6 +861,15 @@ export async function bootGame(options) {
   let rafQueue = [];
   let clock = 0;
   let held = Object.create(null);
+  // Which animation frame this visit is on, from the boot and put back to zero with a run
+  // (`resetToTitle`). An input tape is written against this and read back against it, which is the
+  // only way "the frame the launch happened on" means the same thing in two processes
+  // (tools/headless/record.js).
+  let frames = 0;
+  // Every event this visit has been handed since `startTape`, as plain JSON, or null while no tape is
+  // running. Null rather than an always-on list because a visit that is not recording has nobody to
+  // read one, and this is on the path of every event of every frame.
+  let tape = null;
   // Every touch event the game was handed, and how many times it asked the page not to do its own
   // thing with one (input/touch.js). A browser left to scroll is a browser that eats the gesture a
   // stick is made of, so "it prevented the default" is a promise worth a test.
@@ -965,6 +1003,7 @@ export async function bootGame(options) {
   const controller = {
     /** Run one animation frame, `ms` after the previous one. */
     step(ms) {
+      frames++;
       clock += ms === undefined ? 16.7 : ms;
       for (const key of Object.keys(drawLog)) drawLog[key].length = 0;
       for (const key of Object.keys(offLog)) offLog[key].length = 0;
@@ -972,8 +1011,26 @@ export async function bootGame(options) {
       rafQueue = [];
       for (const handler of queue) handler(clock);
     },
+    /** Which animation frame this visit is on, from the boot or the last reset. */
+    get frame() { return frames; },
+    /**
+     * Begin writing an input tape: every event handed to `fire` from here gets put in it with the
+     * frame it arrived on. tools/headless/record.js owns what a tape means.
+     */
+    startTape() { tape = []; },
+    /** Stop writing one, and hand back the events. The visit keeps none of it. */
+    stopTape() { const written = tape; tape = null; return written === null ? [] : written; },
     /** Send a browser event to window. */
     fire(type, event) {
+      // The one seam every input goes through - keys, the pointer, touch, the pad-less gamepad polls
+      // do not - which is why a tape can be written here in two lines and replayed without a bot.
+      if (tape !== null) tape.push(Object.assign({ f: frames, type: type }, plainForReplay(event)));
+      // A browser's pointer is wherever its mouse event says it was, so the stub says the same - which
+      // is also what lets a replayed tape aim: the coordinate lives in the event and nowhere else.
+      if (event !== undefined && typeof event.clientX === 'number') {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+      }
       if (GESTURES.has(type)) pressed = true;
       for (const handler of (listeners[type] || [])) handler(event || {});
     },
@@ -1364,6 +1421,10 @@ export async function bootGame(options) {
       // `closePanels` takes the panel it put up off the glass.
       controller.fire('blur', {});
       held = Object.create(null);
+      // A run's tape is about that run, and the frame numbers have to mean the same thing at the
+      // second run's start as they did at the first's. The blur above is not part of any tape.
+      frames = 0;
+      tape = null;
       // And a panel the last session left open is not this one's to be looking through.
       closePanels();
       // A second run is played on a page that already ran thousands of frames,

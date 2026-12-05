@@ -20756,3 +20756,58 @@ the owner's real-GPU plate read.
    step.
 3. The only unchecked PLAN item is the owner's real-GPU plate read - nothing in this session is blocked on
    measurement, since every long-window quote is now either re-taken on the rule or marked a null.
+
+## Session 209 (2026-12-05) — Input tapes: a seed plus a tape *is* the run
+
+### What I did
+Started PLAN's replay viewer at the half that can be proven without a browser, and finished that half.
+
+- `tools/headless/record.js`. `recordRun` flies one ordinary run and writes down every event the harness
+  was handed, each stamped with the frame it arrived on, plus the `fingerprint` digest (the one `--trace`
+  already prints) every `every` frames. `playTape` boots the same seed and fires the events back in order
+  and nothing else - **no bot is imported on the playback path**, because the tape *is* the hands: card
+  picks are Digit presses, a dash is a button, and even the `human` policy's randomised fumble lands as
+  an event before the dice matter. Returns `{frames, checkpoints, matched, firstDivergence, end}`.
+- `tools/replay.js`, the door: `--record file --seed N --seconds S`, `--play file`, `--roundtrip`.
+  `--play` exits 1 and names the frame where two runs first part company, so it is a check and not a toy.
+- `test/replay.test.mjs`, 5 tests: a replay is identical; a tape is JSON (no functions survive, frames are
+  ordered); **a tape with one key press deleted diverges** - the non-vacuous one, since a playback that
+  ignored its tape would otherwise sail through; a second recording on the same page writes a tape
+  identical to the first; `tapeWords` describes a tape without playing it. 2730 → 2735 tests green.
+- One game-side change fell out of it, in `harness.js` `fire`: a browser's pointer is wherever its mouse
+  event says it was, so the stub's is now too. Before that, `pointer` was only moved by `moveMouse` and
+  `pressMouse`, which meant a replayed event carried a coordinate the game never saw, and the replay aimed
+  at the last place a hand had been. Everything the suite fires still fires the same; full suite green.
+
+### Measured
+- Five minutes of the aware bot (seed 20261006): 18,025 frames, 19,784 events, 1.6 MB of JSON,
+  299 checkpoints. Recorded in one process, replayed in a **separate** process: 299/299 agreed, score
+  33,939 / level 45 / kills 1,922 both times. Replay took 8.9 s of wall clock, so a tape costs about
+  1/34 of the time it took to play.
+- A `human` hand that died at 67 s and a `naive` one that died at 45 s both replayed 65/65 and 44/44:
+  the frames *after* a death replay too, which the viewer will want.
+- Events by type over that five minutes: 17,921 mousemove, 931 keydown, 931 keyup, 1 mousedown. The mouse
+  is 90% of a tape, so if a tape ever needs shrinking, mousemove is where the bytes are and there is an
+  obvious "only if it moved" rule waiting.
+
+### Surprises
+- The checkpoint rule has to match on the frame a checkpoint *names*, not on a rhythm of the reader's.
+  Matching `frame % every === 0` on both sides looked symmetric and was not: the run's own loop excludes
+  the title frames before the launch is pressed, so the reader was comparing every checkpoint one step
+  early and calling a perfect tape wrong at its first checkpoint. `tape.frames` counts every frame the
+  visit stepped for the same reason.
+- `bootGame` is once per process - the modules hold the world - so the tests share one page and take turns,
+  resetting to the title between them. That is the same discipline `line-ab` runs its batches with, and it
+  is what the "second run writes the same tape" test exists to keep true.
+- The tape is policy-free by accident of where the seam was. Recording at the game's three input methods
+  would have worked too and been more code in more places; `fire` is where keys, the pointer, touch and the
+  gamepad all already come through, so the recorder is two lines in a file it does not own.
+
+### Next
+1. The viewer itself: a page that steps a stored tape with a playhead. No new simulation - the frames are
+   already what the game draws from. PLAN has the item.
+2. A tape can only be recorded headless today. For a real player's hands the browser needs the same
+   recorder, which means a seam in `main.js` (or wrapping the event listeners at boot) and a way to get the
+   JSON out - worth deciding with the viewer, since a viewer with nothing to watch is half a feature.
+3. Still the owner's: TRIBUTE's card and a run built on it, and the real-GPU plate read - the last
+   unchecked item before this one landed.

@@ -2121,6 +2121,24 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
       Session 208, NOTES.
 
+- [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
+      seed half has been true since milestone 1 and the input half is what was missing.
+      `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
+      with its frame, plus the state digest `--trace` already prints every `every` frames - and
+      `playTape` boots the same seed and fires them back with **no bot involved at all**: the tape is the
+      hands. `tools/replay.js` is the door (`--record`, `--play`, `--roundtrip`). Five minutes of the
+      aware bot (18,025 frames, 19,784 events, 1.6 MB) replayed in a separate process agreed at all 299
+      checkpoints; so did two runs that ended in death, including the frames after. What this buys is not
+      the viewer yet; it is the invariant every tool here already assumes and nothing but the reference run
+      ever checked - that a seed plus an input tape is the run, byte for byte - now runnable on any seed
+      and any hand. One harness change came out of it: a browser's pointer is where its mouse event says it
+      is, so the stub's is too (harness.js `fire`), which is what lets a replayed tape aim.
+
+- [ ] **...and the viewer that watches one.** A page that steps a stored tape: it needs no new simulation,
+      only a playhead over frames the game can already be handed, and it can draw from the same world a run
+      draws from. Recorded runs are also the raw material the balance tools have never had - a real player's
+      hands, saved out of a browser and flown against the bot's on the same seed.
+
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
       worth more than the decision: **the ceiling is a property of how fast a hand kills, not of the
