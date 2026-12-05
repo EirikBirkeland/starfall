@@ -66,14 +66,24 @@
 // five-minute window and got 0.994x/1.017x of a run's damage while **six and a half times the mines
 // went off**, and explained it as "the build out-kills its spawner" - which the crowd column then
 // disproved: the arena still held twenty bodies. Sampling the budget share frame by frame over a run
-// is what found it - a bare run sits at 96% of its budget in the first minute and drifts into the 40s
-// by the fifth, because the budget grows `waves.crowdPerMinute`, 64 points of enemy a minute, and no
+// is what found it - a bare run holds 96% of its budget at two minutes, is at 64% by three and in the
+// 40s by four, because the budget grows `waves.crowdPerMinute`, 64 points of enemy a minute, and no
 // starting build can be far behind that. The five-minute rows were a ceiling for a reason this tool
 // could not state, and the two-minute rows - where the same card read +5.5% - were not.
 //
 // Both numbers move over a run, which is why they are means over every frame and not a reading at the
 // end: tools/headless/bot.js samples them after every step and hands back the mean, and a row's share
 // falling through a window is the shape of a build pulling away from its arena.
+//
+// **Which window to quote a number at, now that this prints the share (PLAN's After 1.0, session 208).**
+// The ceiling is a property of how fast a hand kills, not of the clock: the wave budget grows 64 points
+// a minute and any hand that out-kills that drains the arena. The aware hand gets there by about minute
+// four - the reference run sits at 42% of its budget at the ten-minute cap - while the `human` and
+// `naive` hands sit at 89% and 87% because they die at about two minutes first. So: quote at
+// **the aware hand at five minutes, with the share printed**, which is the one place that hand is both
+// alive and near its budget; read a fifteen-minute row as an endless note, and a two-minute row on a
+// weak hand as a reading of the survival cliff at its own edge. A number quoted at any other window
+// should say which, and say its share, in the same breath.
 //
 // What is measured is the run, because these are the lines the power ladder cannot see: a knot of
 // bodies that cannot die never walks anywhere, never drops a shard and never gets picked up, so

@@ -208,6 +208,19 @@ test('a run line names which of the three endings it was', () => {
   assert.equal(won.includes('killed by'), false, 'a win was not killed by anything');
 });
 
+test('a run line says how full the arena was, because a flat damage column means nothing without it', () => {
+  // The reason this is on the run line at all is that every balance quote in this repo is a damage
+  // median, and game/waves.js is a budget: once a build kills everything the arena sends, what the run
+  // deals is what the arena paid out and no added source can move it. The aware reference run sits at
+  // about half its budget, and session 208 found two rows that had been priced on exactly that ceiling.
+  const pressured = reportLine(Object.assign(runOf(600, 4000, 8, 200, false), { crowd: 25.9, full: 0.53 }));
+  assert.match(pressured, /arena 25\.9 bodies \(53% of budget\)/);
+
+  // And a summary that never sampled it says nothing rather than something invented - which is what a
+  // fixture, an older tool and any caller that has not been touched all look like.
+  assert.equal(reportLine(runOf(600, 4000, 8, 200, false)).includes('arena'), false);
+});
+
 test('a win is an ending in the batch and not a survival', () => {
   const one = aggregate([runOf(60, 100, 2, 10, true), runOf(900, 900, 9, 90, false, true)], 900);
   assert.equal(one.wins, 1);

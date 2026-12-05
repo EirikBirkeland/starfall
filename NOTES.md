@@ -20603,8 +20603,8 @@ opens room either as the budget grows (`waves.crowdPerMinute`, 64 a minute) or a
   everything that arrives, arrivals are the budget's own growth, and the damage the run did is what
   the arena paid out. An added source cannot add to it; it can only finish bodies sooner.
 
-Sampling the share over a run showed why the window mattered: a bare build sits at **96% of its budget
-at one minute and in the 40s by the fifth**, because the budget climbs 64 points a minute and a
+Sampling the share over a run showed why the window mattered: a bare build holds **96% of its budget at
+two minutes, 64% by three, and the 40s by four**, because the budget climbs 64 points a minute and a
 starting build can never be far behind that. Session 29 had already written *"the arrival rate is the
 ceiling, not the gun"* at the `ricochet` row; this is that old finding meeting a card that needed it.
 
@@ -20670,6 +20670,40 @@ rows now carry their three-window table, the reason they are unchanged, and the 
 
 Both rows say which is which. `mines` carries the full argument; `magnetar` cross-references it.
 
+### The hands experiment, and the decision it made possible
+The re-read left a question that no window could answer, so the next thing worth measuring was the
+instrument's own hand. Same six-seed instrument, `mines` out of the deck, three hands at a long window:
+
+    aware    10m00s, all four flying      arena 25.9 bodies,  53% of budget
+    human     2m03s, none flying          arena 19.1 bodies,  89%
+    naive     2m42s, none flying          arena 21.0 bodies,  87%
+
+**That is the whole thing.** The ceiling is not a window and not a property of the game: the wave budget
+grows 64 points of enemy a minute and any hand that out-kills that drains the arena. The aware hand gets
+there by about minute four; the two weaker hands sit at their budget the whole way because they are dead
+by three minutes. So the long-window rows were never measuring a player - they were measuring a hand that
+kills faster than the arena can refill it.
+
+And the short window on a weak hand is not the answer either: `mines` with five free ranks on the ordinary
+hand reads **4.417x score / 4.944x damage at 85% of budget** - a real, ceiling-free number - but what it
+mostly measures is that the card turns a 2m03 death into a run that outlasts the window, and score
+compounds with survival. Both ends are right and neither prices a card, which is the honest version of why
+`mines` has been hard to price since it was introduced.
+
+So the decision, now in PLAN and in the tool's own header: **quote at the aware hand at five minutes, with
+the share printed** - the one place that hand is both alive and near its budget - and treat a fifteen-minute
+row as an endless note and a two-minute row on a weak hand as a reading of the survival cliff at its own
+edge. No weight moved; the re-taking of the remaining long-window rows is the open PLAN item.
+
+`tools/simulate.js` now puts the same number on the run line, because that line is the most-quoted number
+in the repository and it had no way to say it was read at a ceiling:
+
+    seed 20261006  aware  ship wisp  gun pulse  alive at the cap  10m00s  score 73953 ...
+      arena 18.4 bodies (42% of budget) ...
+
+Score, level, kills, shards, hull and the build string are untouched - it is a read-out, and the reference
+run is still byte for byte the run it was.
+
 ### Notes on the way
 - Two probes were written and thrown away (`.scratch/crowd-probe.mjs`, `tribute-cost.mjs`,
   `tribute-draw.mjs`). The first version of the probe **reused one world across three runs** and
@@ -20684,15 +20718,11 @@ Both rows say which is which. `mines` carries the full argument; `magnetar` cros
   now, and it is worth being honest that the order slipped.
 
 ### Next
-1. **Decide the pricing window, out loud, once.** `mines` and `magnetar` are re-read and documented; the
-   decision they defer is the real one and it belongs in PLAN, not in a row comment: which window is the
-   game *about*. Candidates from the data - the window at which the standard build still sits at its wave
-   budget (about five minutes on the aware bot), or the run's median length, or the win at 10:00. Once
-   it is chosen, every `line-ab` quote in `BALANCE.upgrades` should be taken at it, and the ones that
-   were taken elsewhere should say so. Rows still on a long window: `attractor` (~4145, 600 s),
-   `tether` (~3795), `turret` (~3969, ~4047), `bulletSpeed` on the swarm (~1010). Already safe and NOT
-   to be re-measured: `pierce` on the arc (~741) and on the lance (~848) are **byte-identical nulls** -
-   106,219 with the line and 106,219 without - which is a mechanism proof a ceiling cannot fake.
+1. **Re-take the deck's long-window quotes on the five-minute rule** - `attractor` (600 s), `tether`,
+   `turret`, and `bulletSpeed` on the swarm - and mark the rest as taken elsewhere. The rule is decided
+   and written (tool header and PLAN); this is the grind, roughly four rows at three windows each. Do
+   **not** re-measure `pierce` on the arc or the lance: byte-identical nulls, a mechanism proof and not a
+   price. `mines` and `magnetar` already carry their three-window tables, so the family's shape is known.
 2. The rest of session 207's list: look at TRIBUTE's card and listen to a run with the build; then a
    fourth boss or the replay viewer.
 3. Still the only unchecked PLAN item: the owner's real-GPU plate read.

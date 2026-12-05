@@ -130,6 +130,16 @@ export function reportLine(summary) {
     + '  kills ' + s.kills
     + '  shards ' + s.collected
     + '  hull ' + s.hull
+    // How full the arena was while the run flew, and what that crowd was worth against the wave
+    // director's budget (game/waves.js, and tools/headless/bot.js samples it every frame). It belongs
+    // on the line because the damage column every balance quote in this repo is taken from stops
+    // measuring a card once the build is killing everything the arena sends, and a share well under 100%
+    // says that has happened: the reference run on the aware hand sits at 42% of its budget at the
+    // ten-minute cap, so a second damage source cannot add to what that run deals. See the crowd note at the top of
+    // tools/line-ab.js, and session 208 of NOTES for the two rows this caught.
+    + (summary.crowd !== undefined
+      ? '  arena ' + summary.crowd.toFixed(1) + ' bodies (' + Math.round(summary.full * 100) + '% of budget)'
+      : '')
     // A boss worth naming: which one, how much of it was left when the run stopped, and how many
     // came down (game/bosses.js). Without this a boss fight is invisible in the report.
     + (s.boss !== '' ? '  boss ' + s.boss + ' @' + Math.round(s.bossHull * 100) + '% phase ' + s.bossPhase : '')

@@ -2121,18 +2121,27 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
       Session 208, NOTES.
 
-- [ ] **Decide the pricing window, and say it out loud once.** The crowd column was pointed straight at
-      the two rows that had been priced on the longest window - `mines` and `magnetar` - and both read
-      38% and 47% of the wave budget at their quoted window, i.e. at the ceiling, and neither stored
-      quote reproduces today (session 208, NOTES: `mines` free ranks read +102% of a run's damage at
-      two minutes and -8.5% at fifteen, on the same six seeds). No weight was moved: the windows
-      disagree with each other by far more than either card weighs, so the number on a card is mostly a
-      choice of window, and which window the deck is priced at has never been written down anywhere.
-      Candidates the data offers - the window at which the standard build still sits at its wave budget
-      (about five minutes on the aware bot), the median run's length, or the win at 10:00. Once chosen:
-      re-take the quotes still on a long window (`attractor`, `tether`, `turret`, `bulletSpeed` on the
-      swarm) and mark the rest as taken elsewhere. Do **not** re-measure `pierce` on the arc or the
-      lance: those are byte-identical nulls, a mechanism proof and not a price.
+- [x] **Decided what window the deck is priced at**, because the crowd column showed that every
+      `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
+      worth more than the decision: **the ceiling is a property of how fast a hand kills, not of the
+      clock.** `game/waves.js` grows its budget 64 points a minute; a hand that out-kills that drains
+      the arena and its damage column becomes the arena's own payout. The aware hand gets there by about
+      minute four - the reference run sits at **42%** of budget at its ten-minute cap. The `human` and
+      `naive` hands never do, sitting at **89% and 87%**, because they die at about 2m00 and 2m45 first.
+      So a long window can only be read on the one hand that survives to it, and that hand is past the
+      ceiling there; and a short window on a weak hand is dominated by the survival cliff at its own
+      edge - five free ranks of `mines` read **4.417x** score on the ordinary hand at 2m30, largely
+      because they turn a 2m03 death into a run that outlasts the window. Neither end prices a card.
+      The rule now, written where the quotes are taken: **aware hand, five minutes, printed with its
+      share** - the one place that hand is both alive and near its budget (71-77% on the rows re-read).
+      Fifteen-minute rows are endless notes. Weights are unchanged, deliberately: a line documented as
+      needing a customer the bots do not have stays a floor until a human reads it, and no weight moves
+      on data whose windows disagree by more than the card weighs. Session 208, NOTES.
+
+- [ ] Re-take the deck's long-window quotes on the five-minute rule above and mark the rest as taken
+      elsewhere: `attractor` (600 s), `tether`, `turret`, and `bulletSpeed` on the swarm. Do **not**
+      re-measure `pierce` on the arc or the lance: those are byte-identical nulls, a mechanism proof and
+      not a price. `mines` and `magnetar` already carry their three-window tables.
 
 - [x] A third synergy: **FROSTBITE**, chill 3 + damage 3. A body that dies cold is given the
       rank-five shatter early: the cold death comes apart for its frost's weight, chills what it

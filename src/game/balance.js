@@ -4325,9 +4325,9 @@ export const BALANCE = {
     // other three synergies read in, and that is what it is priced at.
     //
     // The share drifts down inside a single run and not only between windows: sampled frame by frame,
-    // a bare build sits at 96% of its budget in the first minute and in the 40s by the fifth, because
-    // the budget grows 64 points of enemy a minute (waves.crowdPerMinute) and a starting build cannot
-    // be far behind that. Session 29 had already written the sentence at the `ricochet` row - *the
+    // a bare build holds 96% of its budget at two minutes, is at 64% by three and in the 40s by four,
+    // because the budget grows 64 points of enemy a minute (waves.crowdPerMinute) and a starting build
+    // cannot be far behind that. Session 29 had already written the sentence at the `ricochet` row - *the
     // arrival rate is the ceiling, not the gun* - and this row is that finding meeting a card that
     // needed it.
     //
