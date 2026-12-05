@@ -2139,6 +2139,19 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       draws from. Recorded runs are also the raw material the balance tools have never had - a real player's
       hands, saved out of a browser and flown against the bot's on the same seed.
 
+      **The one thing measured about it (session 210, walking the real page under Chromium):** a browser
+      does not step this game at a fixed rate - the frame handler is handed the real elapsed time, clamped
+      at 50 ms - while every headless tool steps at exactly 16.7 ms. So a tape recorded in a browser will
+      *not* replay byte-identically here, and it is not a bug in either: the same hands met a different
+      clock. It means the viewer has to choose, and the choice is the design:
+      **watch** (dispatch the tape's events into a live, real-clock run - what a player expects, approximate
+      by nature, nothing to prove) or **prove** (step the sim in lockstep from the tape at a fixed step,
+      which is what `tools/replay.js` already does and what a scrubber needs to be able to go backwards).
+      The honest answer is probably the second behind both, since a playhead that can only move forward is a
+      video and not a viewer - but it needs a fixed-step door in `main.js`, which the game does not have
+      today, and that is the first thing this item actually costs. Recorded headless tapes are exact either
+      way, so the viewer can be built and checked against those before any browser-side recorder exists.
+
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
       worth more than the decision: **the ceiling is a property of how fast a hand kills, not of the

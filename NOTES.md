@@ -20811,3 +20811,41 @@ Started PLAN's replay viewer at the half that can be proven without a browser, a
    JSON out - worth deciding with the viewer, since a viewer with nothing to watch is half a feature.
 3. Still the owner's: TRIBUTE's card and a run built on it, and the real-GPU plate read - the last
    unchecked item before this one landed.
+
+## Session 210 (2026-12-05) — Walked the real page with fresh eyes: nothing was broken
+
+Bugs come first and the suite is stubbed-DOM, so this session spent itself on a walk of the actual page
+under headless Chromium instead of on a change: every panel opened and closed with its own key, a run
+launched, flown and lost, the console and the network log read the whole way. Throwaway probe
+(`.scratch/sweep.mjs`, gitignored with the folder).
+
+**Nothing found.** No console error, no console warning, no failed request, over six surfaces: title,
+hangar, codex, settings, today's arena, the challenge cycler, the F3 dev panel, and the game-over card.
+Worth recording as a null result, because "the real page is quiet" is the assumption everything here is
+built on and it had not been re-checked since the tapes landed.
+
+Two things it settled anyway:
+
+- **The death attribution has now been seen on a real screen for the first time.** v1.9.43 was built and
+  verified entirely headless; the over card read `TAKEN BY A WEAVER` and `A WEAVER TOOK THREE HULLS`,
+  the seed and the daily date were on it, and `2 NEW IN THE CODEX` counted the two kinds a first run met.
+  The cause words survive the trip out of the DOM stub.
+- **A browser does not step this game at a fixed rate** - the frame handler gets the real elapsed time,
+  clamped at 50 ms - while every headless tool steps at exactly 16.7 ms. So a tape recorded in a browser
+  will not replay byte-identically here. Not a bug in either, but it is the fork in the replay viewer's
+  road and it is written into that PLAN item now: *watch* (replay into a live run, approximate, nothing to
+  prove) or *prove* (a fixed-step door in `main.js`, which the game does not have, and which is what a
+  scrubber needs to be able to go backwards at all). Recorded headless tapes are exact either way, so the
+  viewer can be built and checked before any browser-side recorder exists.
+
+Also counted rather than squinted at, since the codex lists its rows as `UNKNOWN` placeholders until
+things are met: 22 card lines in `upgrades.js` = 18 lines + 4 synergies, and the codex shows the two
+columns separately, so 18 and 4 on the glass is right, not two missing lines. Hosts are 14 rows = 11
+kinds + 3 bosses. Awards read `0 OF 32` on the title and `AWARDS 0 OF 32` in the hangar, and the table
+does hold 32 with QUARTET last of them.
+
+One number for future probes: SwiftShader paints this at about 31 fps at 1280x720 here, which is plenty
+for screenshots and for UI work but not for judging anything about timing. The first version of the walk
+"played" a run that was actually paused - `Esc` holds the run, and the panel loop was closing panels with
+`Esc` - and reported a run that had not advanced in 45 seconds. Panels are toggles; close them with their
+own key.
