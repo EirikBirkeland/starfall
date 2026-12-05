@@ -45,7 +45,15 @@ test('every way the ship can lose a hull is said in words', () => {
   assert.equal(causeWords('shot:spitter'), "A SPITTER'S SHOT");
   assert.equal(causeWords('beam:sniper'), "A SNIPER'S BEAM");
   assert.equal(causeWords('arm:eclipse'), "THE ECLIPSE'S BLADE");
+  // A blast names what let it off, the same four ways a shot does: the bomber's going off, the
+  // pulsar's promise, and the `A BLAST` a blast from a build nobody has heard of still gets.
+  assert.equal(causeWords('blast:bomber'), "A BOMBER'S BLAST");
+  assert.equal(causeWords('blast:pulsar'), "A PULSAR'S BLAST");
   assert.equal(causeWords('blast'), 'A BLAST');
+  // ...and the rack under the headline reads the same label the same way, because it is the same
+  // function and one description of one thing is the whole point (game/tally.js).
+  assert.deepEqual(hullLedger({ 'blast:pulsar': 3 }, false),
+    [{ name: "A PULSAR'S BLAST", says: 'TOOK THREE HULLS' }]);
 });
 
 test('the headline gets a verb the rack does not need', () => {

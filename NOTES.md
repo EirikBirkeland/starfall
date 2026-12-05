@@ -20439,3 +20439,52 @@ The next idea costs one command: `node tools/motion-ladder.js --values ...`.
 2. Play FROSTBITE, a late PULSAR and TRILOGY for feel; those are still the newest things and the only
    readings that need eyes.
 3. First-two-minutes verdict, owner's real-GPU plate read.
+
+## Session 206 - a blast now says whose circle it was
+
+### What was picked up
+The tree arrived with this change already half-made and uncommitted: `game/blast.js` had grown a last
+argument (`from`), both callers in `game/kinds.js` were passing `enemy.type`, and `hurtByBlast` took a
+type. But `game/tally.js` still carried a `NO_BLAST` constant nothing read, `test/tally.test.mjs` still
+had a test called *a blast blames nobody*, and PLAN's own list of labels still said a blast has no
+owner. Nothing was broken - 2,719 tests were green with it - and nothing was finished, which is the
+state a session has to be able to leave. This session finished it.
+
+### What shipped
+A hull taken by a circle is written down as the body's that let it off, the way a shot, a beam and a
+blade already were: `blast:pulsar` and `blast:bomber` on the sheet, `A PULSAR'S BLAST` and
+`A BOMBER'S BLAST` on the card a run ends on. `blast` with no name is still a real answer and still
+reads `A BLAST`, for a blast from a build that has never heard of naming one.
+
+The reason it was worth finishing is that the PULSAR arrived in 1.9.36: the card asked *what took the
+run down* and answered `A BLAST` for the one body in the game whose whole design **is** the circle it
+draws. Five paths hurt the ship and all five name themselves now - `game/enemies.js` contact,
+`game/enemyshots.js`, `game/beams.js`, `game/arms.js`, `game/blast.js`. A side effect worth knowing:
+`tools/balance-report.js` prints the hull table straight off `tally.hurtBy`, so a bomber's blast and a
+pulsar's promise are now two rows there instead of one (read off the code at its `hurtBy` loop; not
+measured on a run, because a two-minute bot run may not meet either).
+
+`from` is the last argument and not a spec field on purpose: it changes nothing a blast does, it only
+says who to write down. A blast is a blast whoever owns it.
+
+### Verification
+- `node --test`: **2,719/2,719 green** (the three touched files run in 41 tests of their own).
+- `node tools/simulate.js --seed 20261006 --trace`: unchanged **73,953 / level 56 / 3,870 kills /
+  4,840 shards / hull 3**. The tally is a mirror and never a cause, so the reference run is the run it
+  was - a cause object is built the same way with or without a name on it.
+- **Real Chromium**, `.scratch/pulsar-card.mjs` (new): boot the page, launch a run, empty the arena,
+  plant one PULSAR beside the ship with two hulls and no grace, and fly the frames until the card is
+  up. It reads `tally.hurtBy = {"blast:pulsar":2}`, the headline **TAKEN BY A PULSAR'S BLAST**, and the
+  rack row **A PULSAR'S BLAST / TOOK TWO HULLS**. At one hull the rack is empty, which is the rule the
+  card has always had: the headline has just named the last hull. Screenshots
+  `.scratch/pulsar-card-1.png`, `.scratch/pulsar-card-2.png`.
+- `node --check` on every touched file; `git diff` re-read before committing.
+
+### Released
+**1.9.43.** A hull taken by a circle says whose it was.
+
+### Next
+1. Play a PULSAR crowd and read the card when one gets you: the arc (1.9.40) is the tell in the fight
+   and this is the sentence after it.
+2. The rest of session 205's list still stands: FROSTBITE and TRILOGY for feel, and the owner's
+   real-GPU plate read, which is the only open PLAN item left.

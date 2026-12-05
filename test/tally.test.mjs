@@ -232,7 +232,7 @@ test('a body that walks into the ship is named on the sheet', () => {
   assert.deepEqual(field.tally.hurtBy, { 'body:drifter': 1 });
 });
 
-test('a shot blames the kind that fired it, and a blast blames nobody', () => {
+test('a shot blames the kind that fired it, and a blast blames the body that let it off', () => {
   const field = scriptedRun(12);
   field.player.hull = 3;
   field.player.invuln = 0;
@@ -241,11 +241,22 @@ test('a shot blames the kind that fired it, and a blast blames nobody', () => {
   steps(6);
   assert.equal(field.tally.hurtBy['shot:spitter'], 1, 'the spit remembers whose mouth it came out of');
 
+  // A blast with nobody to name it is still a real answer, and it is the one this file has always
+  // written: `game/blast.js` is called by a bomber coming apart and by a pulsar keeping its promise,
+  // and both name themselves now. An empty name means the caller had nothing to say.
   field.player.invuln = 0;
   hitPlayer(field, hurtByBlast());
   assert.equal(field.tally.hurtBy.blast, 1);
-  assert.equal(field.tally.hurtBy['blast:'], undefined, 'a blast is a blast, not somebody\'s');
+  assert.equal(field.tally.hurtBy['blast:'], undefined,
+    'an empty name is no name with a colon after it');
   assert.equal(field.tally.hullLost, 2);
+
+  field.player.invuln = 0;
+  hitPlayer(field, hurtByBlast('pulsar'));
+  assert.equal(field.tally.hurtBy['blast:pulsar'], 1, 'the circle that went off is the pulsar\'s');
+  assert.equal(field.tally.hurtBy.blast, 1, 'and the ownerless hull is not rewritten into it');
+  assert.equal(field.tally.killedBy, 'blast:pulsar', 'which is what the card reads back');
+  assert.equal(field.tally.hullLost, 3);
 });
 
 test('a shot that nobody claims is still counted', () => {

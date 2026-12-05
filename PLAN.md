@@ -1007,11 +1007,12 @@ When every item above is ticked, go back to the first unchecked item of mileston
 - [x] Full game over summary. (The card already said score, clock, level, kills, shards, the fights,
       stardust, awards and build, and had never said the one thing a death is asked about: *what took
       the run down*. `game/tally.js` has kept that since the tally was built (`body:tank`,
-      `shot:spitter`, `beam:sniper`, `arm:eclipse`, `blast`) and only the balance tables ever read it
-      back. `causeWords` names a body by its codex name (`A TANK`) and gives a shot, a beam and a
-      blade to whoever loosed one (`A SPITTER'S SHOT`, `THE ECLIPSE'S BLADE`) - by then the thing that
-      fired it may be a wreck - and a run given up, which has no cause on the sheet because there was
-      none, is `RUN GIVEN UP` rather than a blank line. The card prints that under its own heading and
+      `shot:spitter`, `beam:sniper`, `arm:eclipse`, `blast`, and `blast:pulsar` since the PULSAR made
+      its circle worth naming) and only the balance tables ever read it back. `causeWords` names a body
+      by its codex name (`A TANK`) and gives a shot, a beam and a blade to whoever loosed one
+      (`A SPITTER'S SHOT`, `THE ECLIPSE'S BLADE`) - by then the thing that fired it may be a wreck -
+      and a run given up, which has no cause on the sheet because there was none, is `RUN GIVEN UP`
+      rather than a blank line. The card prints that under its own heading and
       `hullLedger` costs every hull the run lost under that, costliest first. Which rows are kept is
       the interesting part: a wreck's headline has just named what took the last hull, so a one-hull
       run has nothing left for a rack to say and the rack hides itself; a win has no such headline -

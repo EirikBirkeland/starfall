@@ -621,7 +621,9 @@ export function updatePulses(world) {
     if (enemy.stage !== READY) continue;
     enemy.stage = '';
     const spec = statsOf(enemy).pulse;
-    blast(world, enemy.dirX, enemy.dirY, spec.blast, false);
+    // And the body is named as the one that let it off: the circle is its promise, so a hull taken
+    // by one is written down as the pulsar's and read back on the card as such (game/tally.js).
+    blast(world, enemy.dirX, enemy.dirY, spec.blast, false, enemy.type);
     return world.state === STATE.PLAY;
   }
   return true;
@@ -959,7 +961,9 @@ function shattersAlongItsAxis(world, enemy) {
  * straight from the death, so a chain the player lit pays them for all of it.
  */
 function detonate(world, enemy, byPlayer) {
-  blast(world, enemy.x, enemy.y, statsOf(enemy).blast, byPlayer);
+  // The corpse is named as what let it off, which is also true of a bomber caught in somebody
+  // else's circle: the hull it took with it is this body's going off, whoever started it.
+  blast(world, enemy.x, enemy.y, statsOf(enemy).blast, byPlayer, enemy.type);
 }
 
 /**

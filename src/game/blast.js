@@ -36,13 +36,18 @@ import { hurtByBlast } from './tally.js';
  * `damage`, `shove`, and the `ring`, `flash`, `shake`, `hitStop` and `sound` that say
  * what it looks and sounds like. `byPlayer` says who to pay for the bodies.
  *
+ * `from` is what let it off, by the type the codex names it by, and it is written down only so the
+ * card a run ends on can say whose circle took the last hull (`game/tally.js` `hurtByBlast`). It
+ * never changes what the blast does: a blast is a blast whoever owns it, which is why it is the last
+ * argument and not a spec field.
+ *
  * The crowd is picked out first and hurt afterwards, because hurting it can start
  * another blast and that happens inside this call: a chain detonation splices the
  * crowd under whatever loop is walking it. The list is allocated here on purpose - a
  * blast is something that happens when a thing dies, not a per-frame loop - and it
  * is small, because it only ever holds what was standing in the circle.
  */
-export function blast(world, x, y, spec, byPlayer) {
+export function blast(world, x, y, spec, byPlayer, from) {
   ring(world, x, y, PALETTE.blastFlash, spec.ring.radius, spec.ring.speed, spec.ring.life);
   burst(world, x, y, PALETTE.blastFlash, spec.flash.count, spec.flash.speed, spec.flash.life);
   shakeIt(world, spec.shake);
@@ -77,5 +82,5 @@ export function blast(world, x, y, spec, byPlayer) {
 
   const ship = world.player;
   if (world.state !== STATE.PLAY || isInvulnerable(ship)) return;
-  if (dist2(ship.x, ship.y, x, y) <= reach2) hitPlayer(world, hurtByBlast());
+  if (dist2(ship.x, ship.y, x, y) <= reach2) hitPlayer(world, hurtByBlast(from));
 }

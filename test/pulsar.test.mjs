@@ -12,6 +12,7 @@ import { BALANCE } from '../src/game/balance.js';
 import { makeEnemy } from '../src/game/kinds.js';
 import { stepWorld } from '../src/game/world.js';
 import { STATE } from '../src/game/state.js';
+import { causeWords, endingWords } from '../src/game/tally.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STEP = BALANCE.sim.step;
@@ -82,6 +83,25 @@ test('standing in the marked circle costs a hull', () => {
   step();
   holdFor(PULSE.warn + STEP * 4);
   assert.equal(world.player.hull, hull - 1, 'the blast found the ship on the mark');
+});
+
+test('and the hull it cost is written down as the pulsar\'s', () => {
+  clear();
+  const body = makeEnemy(world, 'pulsar', 300, 400);
+  world.enemies.push(body);
+  world.player.invuln = 0;
+  const hull = world.player.hull;
+  world.tally.hurtBy = {};
+  step();
+  holdFor(PULSE.warn + STEP * 4);
+  assert.equal(world.player.hull, hull - 1, 'the blast found the ship again');
+  // The circle is this body's whole promise, so the sheet says whose it was rather than writing the
+  // ownerless `blast` it used to: `test/death-cause.test.mjs` reads the label back off a card.
+  assert.equal(world.tally.hurtBy['blast:pulsar'], 1,
+    'the tally is asked who let the blast off, and it is told: ' + JSON.stringify(world.tally.hurtBy));
+  assert.equal(world.tally.hurtBy.blast, undefined, 'and not the ownerless blast');
+  assert.equal(causeWords('blast:pulsar'), "A PULSAR'S BLAST");
+  assert.equal(endingWords('blast:pulsar'), "TAKEN BY A PULSAR'S BLAST");
 });
 
 test('a mark that never fires is queued, not fired from the crowd walk', () => {

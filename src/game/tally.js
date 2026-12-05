@@ -37,13 +37,11 @@ const BLAST = 'blast';
 const BEAM = 'beam';
 const ARM = 'arm';
 
-/** A blast has no attacker to flash and no kind to blame, so it is always the same. */
-const THE_BLAST = { how: BLAST, type: '', enemy: null };
-
 /**
  * What hurt the ship, as the places that hurt it can describe it. `enemy` is
  * only there for a body, because that is the one thing `hitPlayer` can flash; `type`
- * is whose it was, and `''` when nothing knows (a blast, or a shot nobody claims).
+ * is whose it was, and `''` when nothing knows (a shot nobody claims, or a blast from a build that
+ * never named one).
  */
 export function hurtByBody(enemy) {
   return { how: BODY, type: enemy.type, enemy: enemy };
@@ -53,8 +51,15 @@ export function hurtByShot(shot) {
   return { how: SHOT, type: shot.from, enemy: null };
 }
 
-export function hurtByBlast() {
-  return THE_BLAST;
+/**
+ * A blast names what let it off, for the reason a shot, a beam and a blade do: `game/blast.js` is
+ * called by a body that dies (the bomber) and by one that is alive and keeping a promise (the
+ * pulsar), and by the time the circle goes off the run is entitled to know which. `''` is still a
+ * real answer - a blast nobody owns is written and read as `A BLAST` - and it is what a blast from
+ * a build that has never heard of one gets.
+ */
+export function hurtByBlast(type) {
+  return { how: BLAST, type: type || '', enemy: null };
 }
 
 /**
@@ -75,7 +80,8 @@ export function hurtByArm(type) {
   return { how: ARM, type: type || '', enemy: null };
 }
 
-/** How a hull loss is written down: `body:tank`, `shot:spitter`, `beam:sniper`, `arm:eclipse`, `blast`. */
+/** How a hull loss is written down: `body:tank`, `shot:spitter`, `beam:sniper`, `arm:eclipse`,
+ * `blast:pulsar`, and `blast` for the one nobody owns. */
 export function hurtLabel(cause) {
   return cause.type ? cause.how + ':' + cause.type : cause.how;
 }
@@ -93,10 +99,10 @@ function owning(name) {
 
 /**
  * What each way is called when there is nobody left to name whose it was - a shot that came from a
- * body nobody claims (game/enemyshots.js leaves `from` empty), and a blast, which has never had an
- * owner to blame. `body` and the last line are the two that cannot happen: a body always knows what
- * kind it is, and a sweep always remembers whose arm threw it. They are here so that a label this
- * build has never seen is said in plain words instead of a blank line on the card.
+ * body nobody claims (game/enemyshots.js leaves `from` empty), and a blast that arrived from a build
+ * that had never heard of naming one. `body` and the last line are the two that cannot happen: a
+ * body always knows what kind it is, and a sweep always remembers whose arm threw it. They are here
+ * so that a label this build has never seen is said in plain words instead of a blank line on the card.
  */
 const UNCLAIMED = { shot: 'A SHOT', beam: 'A BEAM', arm: 'A BLADE', blast: 'A BLAST', body: 'THE CROWD' };
 
@@ -107,9 +113,11 @@ const UNCLAIMED = { shot: 'A SHOT', beam: 'A BEAM', arm: 'A BLADE', blast: 'A BL
  * The labels are this file's own (see `hurtLabel`), and so is the reading of them back: the tally's
  * rule is facts and not opinions, and what took a hull is a fact about the run. Splitting the words
  * into the interface would leave a second file guessing what `beam:sniper` meant, which is how two
- * descriptions of one thing start to disagree. A body is itself; a shot, a beam and a blade belong to
- * whoever loosed them, because by the time any of them lands the thing that fired it may be a wreck
- * (game/beams.js, game/arms.js). A blast has no owner to name. And an empty label is a run given up
+ * descriptions of one thing start to disagree. A body is itself; a shot, a beam, a blade and a blast
+ * belong to whoever loosed them, because by the time any of them lands the thing that fired it may be
+ * a wreck (game/beams.js, game/arms.js) - and a blast that was *promised* rather than fired (the
+ * pulsar's, game/kinds.js `updatePulses`) belongs to the body that promised it more than ever, since
+ * the whole of that body's design is the circle it draws. And an empty label is a run given up
  * with hull still on it (game/run.js `abandonRun`) - an ending worth naming as honestly as any other.
  *
  * Bodies and fights are named out of the codex's own table (game/codex.js `hostName`), so the card
@@ -128,6 +136,7 @@ export function causeWords(label) {
   if (how === SHOT) return owning(name) + ' SHOT';
   if (how === BEAM) return owning(name) + ' BEAM';
   if (how === ARM) return owning(name) + ' BLADE';
+  if (how === BLAST) return owning(name) + ' BLAST';
   return named(name);        // a body, and any way this build has not met
 }
 
