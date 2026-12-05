@@ -3590,13 +3590,31 @@ export const BALANCE = {
       // A run's whole damage (`tally.kinds[*].damage` summed, the sheet the game keeps itself)
       // mediates 55,454 with the line out, 57,186 with it dealt and taken at the bot's own pace -
       // it reaches two or three ranks that way - and 61,414 with five ranks handed: 10.7% of
-      // everything a run's damage is, and all six seeds up on it. Score medians 111,502 out,
-      // 115,808 dealt, 116,937 handed, so five free ranks are worth +4.9%, which is the same family
-      // as burn's +2.9% for the five ranks a bot takes by itself and a clear shade under a rank of
-      // the damage line. That is the honest size of this card: a second source in burn's family,
+      // everything a run's damage is, and all six seeds up on it at that window - the note below
+      // re-runs this one and says what it says now. Score medians 111,502 out, 115,808 dealt,
+      // 116,937 handed, so five free ranks are worth +4.9%, which is the same family as burn's
+      // +2.9% for the five ranks a bot takes by itself and a clear shade under a rank of the
+      // damage line. That is the honest size of this card: a second source in burn's family,
       // paid for in flying over your own loot rather than in hitting something or standing still -
       // and, like every defensive line before it, worth more to a player who walks back into the
       // field than to a bot whose whole policy is running away from it.
+      //
+      // **The window is part of the quote, and this one was taken at a ceiling.** Re-run on the same
+      // six seeds now that `tools/line-ab.js` prints how full the arena was (`dealt` then `free`,
+      // score then damage, each against its own `out` row):
+      //
+      //   2m   (out at 88% of the wave budget, all six still flying)  dealt 0.946x / 0.978x  free 1.847x / 2.247x
+      //   5m   (77%, all six)                                        dealt 1.014x / 0.997x  free 1.268x / 1.362x
+      //   15m  (47%, 4 of 6 out, 3 dealt, 5 free)                   dealt 0.798x / 0.807x  free 1.233x / 1.307x
+      //
+      // The quote above no longer reproduces - the `out` damage median has itself moved from 55,454 to
+      // 49,271 since it was taken, and a ratio on a moved base moves with it - but the *shape* is the
+      // finding, and it agrees with `mines` two rows down, priced on this same instrument: read where
+      // the arena is still ahead of the build and the handed ranks are worth a great deal, read past it
+      // and they are worth a rounding error, and `dealt` sits at or under 1.000x at every window because
+      // a bot that takes two ranks of a shard-eating line is the same wrong customer mines has. So the
+      // size stays, for the three reasons written there, and the job it leaves is the same job: one
+      // window, said out loud, and the whole family re-priced on it. NOTES session 208.
     },
     mines: {
       ranks: 5,
@@ -3649,7 +3667,8 @@ export const BALANCE = {
       // inside thirty immortal bodies and goes off with all of them in it. Both ends are wrong in
       // opposite directions and the note at the top of that tool says so. The instrument is
       // `tools/line-ab.js --line mines --seeds 6 --seconds 900`, the same three-condition A/B
-      // magnetar was priced with, and at this weight it reads:
+      // magnetar was priced with, and at this weight it read (the quote as taken then; the window note
+      // further down says what it says now):
       //
       //   out    score 115,808   damage 57,186
       //   dealt  score 116,141   damage 58,359   (+0.3%, +2.1%) at 3 of 5 ranks taken
@@ -3677,6 +3696,35 @@ export const BALANCE = {
       //     crowd through a lane of them, and nothing in `tools/headless` steers like that - so what
       //     is priced here is the floor of the line, and a player who uses it on purpose should clear
       //     that floor by a long way.
+      //
+      // **And the window it is quoted at is most of the quote.** That A/B was taken at fifteen minutes,
+      // which is a build well past its own arena: `line-ab`'s crowd column - the mean bodies standing
+      // and the mean share of `waves.crowdBudget` they were worth - reads **38%** there, 71% at five
+      // minutes and 88% at two, and past the ceiling a damage column is what the arena paid out and not
+      // what the card added. Re-run on the same six seeds with that column printed, this weight reads
+      // (`dealt` and then `free`, score and then damage, each against its own `out` row):
+      //
+      //   2m  (88% of budget, all six runs still flying at the cap)   dealt 0.974x / 1.062x  free 1.839x / 2.025x
+      //   5m  (71%, all six)                                        dealt 0.941x / 0.960x  free 1.153x / 1.224x
+      //   15m (38%, 3 of 6 out, 3 dealt, 2 free)                    dealt 0.713x / 0.718x  free 0.890x / 0.915x
+      //
+      // What is in that table, and why none of it moves the weight today:
+      //
+      //   **The old quote no longer reproduces.** `out` still lands where it did - 113,004 against
+      //     115,808 - but dealt and free now come in *under* it, because the long runs die: only 3 of 6
+      //     reached the cap, and it is 3 of 6 with the line out too, so the deaths are the window and
+      //     not the card. A card that buys the early minutes does not buy the fifteenth.
+      //   **The three windows disagree with each other by more than the card weighs**, which makes
+      //     picking one a design decision and not a measurement - what fraction of a run is the game
+      //     *about*. That has never been written down, and every line in this file was priced without
+      //     it: magnetar's +10.7% beside this line's +4.9% is two ceilings being compared to each other.
+      //   **And every number here is still a floor,** for the bot-customer reason above.
+      //
+      // So `weight: 3` **stays, deliberately.** Moving it on data that disagrees with itself by a factor
+      // of two would be tuning to a window rather than to the game. What this leaves behind is one
+      // decision - which window the deck is priced at, said out loud once - and then re-pricing this
+      // line and its family on that one window, all of them at the same one, with the crowd column in
+      // view. NOTES session 208 has the run of it.
       weight: 3,
       // A mine landing: one small light on the floor where it fell, and one quiet click for the
       // whole row rather than one per mine (audio/mix.js has a budget and a row of six would spend

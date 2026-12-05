@@ -20634,6 +20634,42 @@ ceiling, not the gun"* at the `ricochet` row; this is that old finding meeting a
   a pair of vestigial counters left in `measure()` when the sampling moved into the bot, and a `32`
   where `crowdPerMinute` is `64`.
 
+### The instrument paid for itself: mines and magnetar re-read
+The column was barely shipped before it caught something. The very next thing done with it was to re-read
+the two rows that quote the long window, on the same seeds, at three windows each:
+
+    mines     out share   dealt score/damage     free score/damage
+      2m        88%       0.974x / 1.062x        1.839x / 2.025x     (all six still flying)
+      5m        71%       0.941x / 0.960x        1.153x / 1.224x     (all six)
+     15m        38%       0.713x / 0.718x        0.890x / 0.915x     (3 of 6, 3 dealt, 2 free)
+
+    magnetar  out share   dealt                  free
+      2m        88%       0.946x / 0.978x        1.847x / 2.247x
+      5m        77%       1.014x / 0.997x        1.268x / 1.362x
+     15m        47%       0.798x / 0.807x        1.233x / 1.307x
+
+Both rows were priced at their 15-minute row - `mines.weight: 3` off "+0.3% score / +4.9% damage",
+magnetar off "+10.7% damage" - and at those windows the arena is at 38% and 47% of its wave budget: the
+ceiling, exactly. Two things came out of it, and they pull against each other, which is why **no weight
+moved**:
+
+- **The stored quotes do not reproduce.** Not because the old sessions got it wrong - the *control* row
+  itself has moved since (magnetar's `out` damage median is 55,454 in the note and 49,271 today, 11%),
+  and a ratio on a moved base moves with it. On top of that, at 15 minutes the aware bot now dies: 3 of
+  6 reach the cap where the old note implies all did.
+- **And the windows disagree with each other by far more than either card weighs** - `free` reads +102%
+  damage at two minutes and -8.5% at fifteen on the same six seeds. So the number on the card is mostly
+  a choice of window, and **which window the deck is priced at has never been written down anywhere.**
+  Every line in `BALANCE.upgrades` was priced without deciding it. That is the finding, and it is a
+  design question, not a measurement one: what fraction of a run is this game *about*.
+
+What holds across every window is the third thing: `dealt` never gets above about 1.01x. The bot does not
+turn these two lines into score at any window - the "wrong customer" note `mines` has carried for months
+is not an excuse, it is the consistent result. So `mines.weight: 3` and magnetar's size **stay**, and both
+rows now carry their three-window table, the reason they are unchanged, and the decision they defer.
+
+Both rows say which is which. `mines` carries the full argument; `magnetar` cross-references it.
+
 ### Notes on the way
 - Two probes were written and thrown away (`.scratch/crowd-probe.mjs`, `tribute-cost.mjs`,
   `tribute-draw.mjs`). The first version of the probe **reused one world across three runs** and
@@ -20648,18 +20684,15 @@ ceiling, not the gun"* at the `ricochet` row; this is that old finding meeting a
   now, and it is worth being honest that the order slipped.
 
 ### Next
-1. **Re-read the `mines` row at a window where its column can move.** Of the four rows that quote a
-   long `line-ab` window (`grep -n "line-ab.js --line" src/game/balance.js`), three are already safe and
-   for a reason worth writing down before anyone goes re-measuring them: `pierce` on the arc (~741) and
-   on the lance (~848) are **byte-identical null results** - 106,219 with the line and 106,219 without -
-   which is a mechanism proof and not a price, and a ceiling cannot fake two medians agreeing to the
-   point. That leaves `mines` (~3651, `--seconds 900`) and `attractor` (~4097, `--seconds 600`).
-   `mines` is the one that matters: it is where the long habit came from, its own note already admits
-   the quote is "the floor of the line", and its +0.3% score / +2.1% damage is the same shape as
-   tribute's flat five-minute rows - while the same note's own front-loading sentence (+15.2% at five
-   minutes against +4.9% at fifteen) is the same phenomenon wearing a different name. What is asked is
-   not a re-tune but one column printed: if the `out` row is already under its budget, the quote is a
-   ceiling and the row should say so and quote the short window beside it, as tribute's now does.
+1. **Decide the pricing window, out loud, once.** `mines` and `magnetar` are re-read and documented; the
+   decision they defer is the real one and it belongs in PLAN, not in a row comment: which window is the
+   game *about*. Candidates from the data - the window at which the standard build still sits at its wave
+   budget (about five minutes on the aware bot), or the run's median length, or the win at 10:00. Once
+   it is chosen, every `line-ab` quote in `BALANCE.upgrades` should be taken at it, and the ones that
+   were taken elsewhere should say so. Rows still on a long window: `attractor` (~4145, 600 s),
+   `tether` (~3795), `turret` (~3969, ~4047), `bulletSpeed` on the swarm (~1010). Already safe and NOT
+   to be re-measured: `pierce` on the arc (~741) and on the lance (~848) are **byte-identical nulls** -
+   106,219 with the line and 106,219 without - which is a mechanism proof a ceiling cannot fake.
 2. The rest of session 207's list: look at TRIBUTE's card and listen to a run with the build; then a
    fourth boss or the replay viewer.
 3. Still the only unchecked PLAN item: the owner's real-GPU plate read.

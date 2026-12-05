@@ -2121,6 +2121,19 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
       Session 208, NOTES.
 
+- [ ] **Decide the pricing window, and say it out loud once.** The crowd column was pointed straight at
+      the two rows that had been priced on the longest window - `mines` and `magnetar` - and both read
+      38% and 47% of the wave budget at their quoted window, i.e. at the ceiling, and neither stored
+      quote reproduces today (session 208, NOTES: `mines` free ranks read +102% of a run's damage at
+      two minutes and -8.5% at fifteen, on the same six seeds). No weight was moved: the windows
+      disagree with each other by far more than either card weighs, so the number on a card is mostly a
+      choice of window, and which window the deck is priced at has never been written down anywhere.
+      Candidates the data offers - the window at which the standard build still sits at its wave budget
+      (about five minutes on the aware bot), the median run's length, or the win at 10:00. Once chosen:
+      re-take the quotes still on a long window (`attractor`, `tether`, `turret`, `bulletSpeed` on the
+      swarm) and mark the rest as taken elsewhere. Do **not** re-measure `pierce` on the arc or the
+      lance: those are byte-identical nulls, a mechanism proof and not a price.
+
 - [x] A third synergy: **FROSTBITE**, chill 3 + damage 3. A body that dies cold is given the
       rank-five shatter early: the cold death comes apart for its frost's weight, chills what it
       catches and can chain, through `game/chill.js shatterAt`. The card reuses the shatter's own spec
