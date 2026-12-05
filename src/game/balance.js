@@ -4362,6 +4362,16 @@ export const BALANCE = {
     // hundred strokes a frame - the same order as a hundred extra bodies on the floor, linear, and not
     // a cliff. It is a loud card. That is the point of it, and it is the thing to read with a human at
     // the keyboard rather than a bot.
+    //
+    // Seen on a real page rather than counted, on the same seed and the same crude hand both times
+    // (session 211, 2026-12-05): about eighty seconds in, **nine** mines standing without the card and
+    // **seventy-two** with it, and it reads as a minefield and not as soup - a live mine shows its reach
+    // at `MINE_ZONE_LIGHT`, which is dim, and the shell is what the eye actually picks out, so the rows
+    // stack into a field rather than a haze of rings. Pushed harder than a run ever goes - both parents
+    // at three from the first frame, sampled to a hundred and fifty seconds - the field peaks at **143**
+    // standing with a mean of 35 and the paid rows are 1,337 of the 4,587 mines laid, which is the loud
+    // end of the range above: at four strokes a mine, the whole of that field is about six hundred
+    // strokes a frame, and only when the camera is showing all of it.
     tribute: {
       ranks: 1,
       needs: [{ line: 'mines', rank: 3 }, { line: 'magnetar', rank: 3 }],

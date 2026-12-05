@@ -20849,3 +20849,55 @@ for screenshots and for UI work but not for judging anything about timing. The f
 "played" a run that was actually paused - `Esc` holds the run, and the panel loop was closing panels with
 `Esc` - and reported a run that had not advanced in 45 seconds. Panels are toggles; close them with their
 own key.
+
+## Session 211 (2026-12-05) — Looked at TRIBUTE, which is the thing I had said only a human could do
+
+Twice now I wrote that TRIBUTE's field was a judgment a bot cannot make, shipped it, and moved on. A
+screenshot is not a human but it is evidence I can read, so this session went and got some. No behaviour
+changed; the only shipped edit is today's numbers written into the `tribute` row of `balance.js`.
+
+**What the card does to the ground, on one seed and one crude hand both times:**
+
+| | no TRIBUTE | with TRIBUTE |
+| --- | --- | --- |
+| browser, ~80 s in | 9 mines standing | **72** standing |
+| headless, common 150 s window | 9 peak / 3 mean | **143** peak / 35 mean |
+| mines laid over the run | 333 | 4,587 (1,337 paid rows) |
+| how long that hand lived | 315 s | 578 s |
+
+The arithmetic checks out across the two counters, which is worth more than it looks: `paid` counts *rows*
+and `dropped` counts *mines*, and 333 + 1,337 rows at a rank-3 row of ~3.2 mines is 4,587 to the mine.
+
+**It reads as a minefield, not as soup.** A live mine shows its reach at `MINE_ZONE_LIGHT` (0.15), which is
+dim, and the shell is what the eye picks out; the rows stack into ground rather than a haze of rings. That
+settles the legibility half of the thing I had flagged. The sound half is still a human's - a field this
+loud is landing something two to four times a second, and no probe here can say whether that is a rhythm
+or a nuisance.
+
+**Three traps, all of them mine, and each one looked like a bug first:**
+
+- A browser probe that sweeps the mouse across the middle of the screen while holding the trigger is
+  **picking cards** - the cards are dealt across the middle of the screen. My first A/B clicked TRIBUTE
+  onto the "without" run and reported both sides identical. Cards are answered with their number keys.
+- **Handing a bot the parents of a synergy puts that synergy into its deck, and the aware bot takes it.**
+  Both `field-size` runs came back with `paid` non-zero until the rank was stripped every frame. Any probe
+  that sets `world.upgrades` directly has to hold the synergy off on the control side and *check* it did,
+  rather than assuming a run that was never given the card lacks it.
+- `w.player.hull = 90` draws ninety hull pips, which is a wall of chevrons across the top edge of the
+  window and looked like a broken indicator layer for a solid minute. Real hull is bounded by PLATING, so
+  nothing here is wrong; my debug hack was.
+
+Two candidate bugs were checked rather than filed, and both were the second trap wearing a different hat.
+I read `drawMines` and briefly believed a live mine's ring was being stroked at alpha 0 - `(1 - arming)` is
+**1** for a live mine, so the ring is drawn dim on purpose, exactly as the constants' own comments say. And
+`world.mines.paid` climbing on a run with no TRIBUTE turned out not to be `rankOf` failing open on a missing
+key: `newRanks()` does hold `tribute: 0`, so the guard is sound. Reading first, guessing second.
+
+For the record, and explicitly *not* the owner's plate read: SwiftShader paints this at about 31 fps on the
+title screen and about 10 fps at 1280x720 with a field full of mines, in this sandbox, in software. The
+mine field is at most a few hundred strokes a frame at four strokes a mine, which is linear and not a
+cliff - but the number that matters is the one taken on a real card.
+
+### Next
+Unchanged, and all of it needs the owner: TRIBUTE at the keyboard (sound now, not pictures), the real-GPU
+plate read, and the replay viewer's watch-or-prove decision, which is written into PLAN.
