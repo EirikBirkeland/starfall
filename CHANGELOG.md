@@ -1,6 +1,6 @@
 # Starfall — changelog
 
-## 1.9.43 — 2026-11-11
+## 1.9.43 — 2026-12-05
 A hull taken by a circle says whose circle it was.
 - The death card asked *what took the run down* and answered `A BLAST` for the one body in the game
   whose whole design is the circle it draws. A blast now names what let it off, the way a shot, a beam
