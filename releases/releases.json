@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.43",
+    "date": "2026-12-05",
+    "released": "2026-12-05T19:17:16.198Z",
+    "summary": "A hull taken by a circle says whose circle it was",
+    "added": 77,
+    "removed": 20,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.42",
     "date": "2026-12-05",
     "released": "2026-12-05T17:28:16.910Z",
