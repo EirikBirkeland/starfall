@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.56",
+    "date": "2026-12-06",
+    "released": "2026-12-06T14:19:12.849Z",
+    "summary": "award plates stop painting over the thumb's DASH button on phones; the pause plate keeps clear of the leech meter",
+    "added": 76,
+    "removed": 7,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.55",
     "date": "2026-12-06",
     "released": "2026-12-06T14:05:01.425Z",
