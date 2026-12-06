@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.50",
+    "date": "2026-12-06",
+    "released": "2026-12-06T11:51:03.706Z",
+    "summary": "panels and ending cards that cannot be shrunk enough hang from the top, so the heading and the score stay on the glass",
+    "added": 92,
+    "removed": 9,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.49",
     "date": "2026-12-06",
     "released": "2026-12-06T11:33:18.860Z",
