@@ -2178,6 +2178,20 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       drew it. Two tests guard all of it - `markOf` against the balance row, and the drawn circle against the
       promise, including the faintness regression, which fails when the old arithmetic is put back.
 
+- [ ] **Who is really the biggest killer: DRIFTER, and nobody has looked.** Session 217's two 48-seed arcs put
+      the plainest body in the game at the top of both tables once the hand can see a mark - **29% of the aware
+      hand's deaths (7 of 24) and 36% of the careless hand's (16 of 44), that last one within four points of
+      the 40% ceiling**. Every killer table this project has ever printed said PULSAR, and every one of them was
+      the bot failing to dodge a fuse, so this number is new and unexamined. It is not necessarily a problem:
+      "runs end by walking into things" is a fair description of an arena game, and `drifter` is the body a new
+      player meets first and is supposed to learn. But two readings have to be separated before anything is
+      tuned. One, the hand may under-value its own personal space (`meleeWeight` / `personalSpace` in
+      `tools/headless/threats.js`, both measured against bombers and darters rather than against a slow crowd
+      that drifts into you), in which case this is another instrument bias and the answer is a measurement, not
+      a nerf. Two, the drifter's spawn weight and speed really are the thing that ends runs, in which case the
+      ceiling is asking to be looked at. Do the first reading first, and quote it on both hands with the window
+      named, because a killer share means nothing without the window it was counted over.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
