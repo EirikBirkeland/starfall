@@ -1,5 +1,24 @@
 # Starfall — changelog
 
+## 1.9.50 — 2026-12-06
+A panel too big for the window now loses its foot, not its head.
+- The hangar, the codex, the settings and the pause are all measured and shrunk as one picture to fit the
+  window, down to a floor of 60% — below that the type would not be readable, and a clipped panel still
+  is. What nobody had noticed is that a panel taller than its window was **centred**, which loses both ends
+  at once. In a 320 px square window the hangar lay from **142 px above the top of the glass to 142 px
+  below the bottom**: its own title, your stardust, and the first ships were the part you could not see.
+  The death card did the same thing inside the strip the HUD reserves, so a late run's card put its own
+  score underneath the HUD’s score and ran off the bottom of the page.
+- **A panel that cannot be shrunk enough is now hung from its top.** The heading, the purse, the first
+  rows and — on the ending card — the score, the day and what killed you all stay on the glass, and what
+  falls off the bottom is the last rows and the launch hint. Measured at 320x320: the hangar went from
+  −142..462 to 24..629, and the death card from 14..322 to a card that starts below the HUD. On any
+  window big enough for the panel, nothing has changed at all.
+- This also puts a written rule behind a promise the code had been making in prose for a while — “the clip
+  it leaves is on the rows below the fold” — and checks the arithmetic for the ending cards too.
+- 2,833 tests green; the reference run is **74,371** / level 56 / 3,892 kills — unchanged, nothing in the
+  simulation moved.
+
 ## 1.9.49 — 2026-12-06
 A synergy card says what it is made of, even three-across in a window the width of a paperback.
 - **The upgrade rack no longer writes outside its cards at a very narrow window.** Below about 360 px wide
