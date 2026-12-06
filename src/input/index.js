@@ -14,6 +14,7 @@
 // into the arena in front of the ship instead.
 
 import { keys, keyTaps, initKeyboard, clearKeys } from './keyboard.js';
+import { watchAttention } from '../core/attention.js';
 import { codeFor } from '../core/keymap.js';
 import { mouse, mouseTaps, initMouse, releaseMouse } from './mouse.js';
 import { thumb, touchTaps, initTouch, clearThumb } from './touch.js';
@@ -39,7 +40,10 @@ export function initInput(canvas, handlers) {
   initMouse(canvas, handlers);
   initTouch(canvas, handlers);
   initGamepad(handlers);
-  window.addEventListener('blur', clearInput);
+  // Whatever the browser's way of saying "nobody is looking" is, this layer lets go of every control when
+  // it hears it (core/attention.js). Without this a key whose `keyup` was spent in another window keeps
+  // pushing the ship forever, and a hidden page keeps the trigger held.
+  watchAttention(clearInput);
 }
 
 /**

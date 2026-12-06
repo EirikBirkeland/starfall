@@ -3613,3 +3613,33 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       same resume leaves the ship within a fraction of that and under 20 px/s. Also asserted: a blur on the
       title or over an ended run raises no pause (`pauseRun` answers false outside PLAY), and holding a held
       run twice is still one hold with one way out.
+
+- [x] **Fixed the case where nothing told the game nobody was looking: a hidden page.** Continuing the focus
+      audit (above), the `blur` listener turned out to be only half of what browsers use. Page Visibility
+      fires `visibilitychange` at the **document** and gives it no bubbling, so it never reaches a window
+      listener - and, more to the point, a page sitting inside an iframe is not the page that gets blurred
+      when the reader changes tab; the host page is, and the embedded game hears nothing at all. This game is
+      served as plain static files, which is exactly what people embed, so until now a run in an iframe went
+      on fighting - taking hulls, and ending - in a tab nobody was looking at, in breach of PLAN section 6.
+      Verified in a real browser before anything was written (`.scratch/attention-browser.mjs`, 2026-12-06):
+      a `window` listener heard a document-dispatched `visibilitychange` **0 times**.
+
+      The fix is one door, `src/core/attention.js`'s `watchAttention(onLost)`, which hangs the handler on the
+      `blur` of the window *and* on the `visibilitychange` of the document when the page is hidden. Both
+      halves of the old promise go through it - `input/index.js` lets go of every control, `main.js` holds the
+      run - because the two used to be registered in two different files, where an edit to either could put
+      them out of step; a test (`one file knows what losing attention means`) now fails if any other file
+      hangs a `blur` or `visibilitychange` listener of its own. The harness grew the matching browser surface
+      rather than a shortcut: the stub `document` takes listeners and carries `hidden`, and `game.hidePage()` /
+      `game.showPage()` fire the event where a browser fires it - with a test
+      (`the harness will not let a hidden-page event bubble`) that fails if the stub is ever made to bubble it
+      to the window, because a stub more permissive than the browser is how a wrong listener passes a suite.
+
+      Proven to bite by mutation: moving `watchAttention`'s second listener to the window, deleting it, and
+      making the harness bubble - each fails exactly the test that should notice. Held in a real browser too:
+      with `document.hidden` forced true and the event dispatched, `world.paused` went true and `world.elapsed`
+      did not move across another 500 ms; coming back leaves it held for the player to let go of with Escape;
+      no page errors. Three tests added on top of the five already there (8 in `test/lose-focus.test.mjs`), and
+      the simulation is untouched - the reference run is byte for byte `74371`, so this is a tell-and-behaviour
+      fix for a case that could only ever be seen in an iframe, released as its own small version because
+      nothing else is queued to carry it.

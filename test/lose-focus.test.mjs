@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { bootGame } from '../tools/headless/harness.js';
+import { walkJs, readLines } from '../tools/testing/source-scan.mjs';
 import { keys, mouse } from '../src/input/index.js';
 import { STATE } from '../src/game/state.js';
 
@@ -149,5 +150,58 @@ test('holding a run twice is one hold, and one Escape is one way out', async () 
 
   escape();
   assert.equal(world.paused, false, 'Escape is always the way out (core/keymap.js `CANCEL_KEY`)');
-  game.stop();
+});
+
+test('a page put away behind another one is held as hard as a blurred one', async () => {
+  // The case `blur` cannot reach: this page inside an iframe, or any page that is not the one the browser
+  // blurs when the reader changes tab. `core/attention.js` listens on the document for it, and the harness
+  // fires it where a browser does - so if that module ever listened on the window instead, this test is
+  // the one that says so.
+  await running();
+  held('KeyD');
+  const elapsed = world.elapsed;
+  const x = ship.x;
+
+  game.hidePage();
+
+  assert.equal(world.paused, true, 'a hidden page did not hold the run');
+  assert.deepEqual(everyKeyReleased(), [], 'a hidden page left controls held');
+  for (let i = 0; i < 40; i++) game.step();
+  assert.equal(world.elapsed, elapsed, 'the clock ran while the page was hidden');
+  assert.equal(ship.x, x, 'the ship moved while the page was hidden');
+
+  game.showPage();
+  assert.equal(world.paused, true, 'coming back must leave the run held for the player to let go of');
+  escape();
+  assert.equal(world.paused, false, 'and one Escape is the way out');
+});
+
+test('the harness will not let a hidden-page event bubble, because a browser does not', () => {
+  // The floor under every test above. `visibilitychange` is fired at the document and is given no bubbling
+  // by the Page Visibility spec, so a window listener never sees it in a real browser; if the stub handed
+  // it to window listeners too, a game listening in the wrong place would pass this whole file.
+  let windowHeard = 0;
+  const note = () => { windowHeard++; };
+  globalThis.window.addEventListener('visibilitychange', note);
+  game.hidePage();
+  globalThis.window.removeEventListener('visibilitychange', note);
+  assert.equal(windowHeard, 0,
+    'the stub bubbled a hidden-page event to the window, which is how a wrong listener would look right');
+  game.showPage();
+  assert.equal(globalThis.document.hidden, false, 'and coming back says so on the document');
+});
+
+test('one file knows what losing attention means', () => {
+  // The promise lives in one module on purpose (core/attention.js). A second file hanging its own `blur`
+  // or `visibilitychange` listener is the beginning of the two halves coming apart - one of them gets
+  // edited, or moved behind a condition, and the run is left holding without releasing its controls or the
+  // other way round.
+  const heard = [];
+  const SRC = path.join(ROOT, 'src');
+  for (const file of walkJs(SRC)) {
+    const text = readLines(SRC, file).join('\n');
+    if (/'blur'/.test(text) || /'visibilitychange'/.test(text)) heard.push(file);
+  }
+  assert.deepEqual(heard, ['core/attention.js'],
+    'these files hang their own attention listeners: ' + heard.join(', '));
 });

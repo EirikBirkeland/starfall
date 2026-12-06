@@ -869,6 +869,8 @@ export async function bootGame(options) {
   }
 
   const listeners = {};
+  // Listeners hung on the document rather than the window, which is where the Page Visibility events go.
+  const docListeners = {};
   const store = Object.assign({}, opts.storage);
   let rafQueue = [];
   let clock = 0;
@@ -984,6 +986,18 @@ export async function bootGame(options) {
 
   globalThis.window = windowObj;
   globalThis.document = {
+    hidden: false,
+    // The document takes listeners of its own, and the difference matters: `visibilitychange` is fired at
+    // the document and does not bubble (core/attention.js), so a stub that only had a window would let a
+    // game listen in the wrong place and pass.
+    addEventListener(type, handler) {
+      (docListeners[type] || (docListeners[type] = [])).push(handler);
+    },
+    removeEventListener(type, handler) {
+      const list = docListeners[type] || [];
+      const at = list.indexOf(handler);
+      if (at >= 0) list.splice(at, 1);
+    },
     getElementById: (id) => elements[id] || null,
     /**
      * The offscreen canvases the glow sprites are baked on, and - for anything that is
@@ -1175,6 +1189,19 @@ export async function bootGame(options) {
       height = h;
       sizeScreens(w, h);
       controller.fire('resize', {});
+    },
+    /**
+     * Put this page away, the way a browser does when the reader changes tab or an iframe's host page comes
+     * forward: `document.hidden` flips and `visibilitychange` is fired at the **document**, which no window
+     * listener ever sees (core/attention.js). `showPage` is the reader coming back.
+     */
+    hidePage() {
+      globalThis.document.hidden = true;
+      for (const handler of (docListeners['visibilitychange'] || [])) handler({ type: 'visibilitychange' });
+    },
+    showPage() {
+      globalThis.document.hidden = false;
+      for (const handler of (docListeners['visibilitychange'] || [])) handler({ type: 'visibilitychange' });
     },
     /** Draw counters, so a test can tell that something was actually painted. */
     drawCalls() { return Object.assign({}, counters); },
@@ -1465,6 +1492,8 @@ export async function bootGame(options) {
       // That is safe here only because of what runs below: `resetRun` lets go of the pause and
       // `closePanels` takes the panel it put up off the glass.
       controller.fire('blur', {});
+      // ...and the page is visible again, because a fresh visit starts in a tab somebody is looking at.
+      globalThis.document.hidden = false;
       held = Object.create(null);
       // A run's tape is about that run, and the frame numbers have to mean the same thing at the
       // second run's start as they did at the first's. The blur above is not part of any tape.

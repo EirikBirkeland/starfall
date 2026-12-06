@@ -4,6 +4,7 @@
 import { world, stepWorld } from './game/world.js';
 import { startRun, resetRun, canStartRun, continueRun, victoryCardIsAnswerable, victoryCardIsUp, pauseRun, resumeRun, abandonRun } from './game/run.js';
 import { resetAmbient } from './game/ambient.js';
+import { watchAttention } from './core/attention.js';
 import { takeOffer, describeRanks, rerollOffer, banishOffer, banishedLines } from './game/upgrades.js';
 import { shotsPerSecond, setWeapon, weaponName } from './game/weapons.js';
 import { SHIPS, setShip, shipName } from './game/ships.js';
@@ -1642,9 +1643,11 @@ function boot() {
   });
   window.addEventListener('resize', onResize);
   // ...and the world is held the moment nobody is looking at it any more (PLAN section 6). The same
-  // blur that makes the controls let go of every held key makes the run stop, so a player who
-  // alt-tabbed away comes back to the arena they left and not to its wreck.
-  window.addEventListener('blur', loseFocus);
+  // attention event that makes the controls let go of every held key makes the run stop, so a player who
+  // alt-tabbed away comes back to the arena they left and not to its wreck - and, because
+  // `core/attention.js` listens for the page going hidden as well as for the blur, so does a player whose
+  // copy is sitting in an iframe, where a tab change blurs the host page and never reaches this one.
+  watchAttention(loseFocus);
 
   requestAnimationFrame(liveFrame);
 }
