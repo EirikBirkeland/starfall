@@ -1,0 +1,62 @@
+/**
+ * The mutation sweep, in the suite, at a size the suite can afford.
+ *
+ * `tools/mutate.js` writes a bad number over one body row and flies it, one mutant per flight, in one boot -
+ * which is the whole trick, since a process gets exactly one game (tools/headless/bot.js). The full sweep is
+ * 176 mutants over every kind and every number in `BALANCE.kinds`; this is a slice of it, because the point is
+ * not to re-run the sweep on every commit but to keep three things from rotting:
+ *
+ *   that the sweep can still **see** (the control passes and the three known-bads are caught - the same control
+ *   `--prove` runs, and the reason a sweep that reports "nothing" can be believed);
+ *   that **the game still stands up to a sign flipped or a field emptied** in the body table, which is what the
+ *   sweep says as a whole today (176 mutants, none of them fatal, 2026-12-06);
+ *   and that it still **notices** a hull that is not a hull: bodies with no hull to their name cannot be shot or
+ *   killed, and a sweep that stopped noticing that would quietly stop being worth running.
+ *
+ * Everything here comes from one `flyAll`, so the whole file is one boot. A second `playBatches` in the same
+ * process would fail at the title screen, which is the constraint the tool is built around.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { flyAll, judgeProbes, controlMutant, POISONS } from '../tools/mutate.js';
+
+const OPTS = { seed: 20261006, seconds: 12, plant: 10, plantAt: 90 };
+
+// A slice with one slow body and one fast one, over the three numbers that a body's shape is made of.
+const SAMPLE = [];
+for (const row of ['drifter', 'tank']) {
+  for (const field of ['hull', 'radius', 'speed']) {
+    for (const value of [0, -1]) SAMPLE.push({ row, field, value });
+  }
+}
+
+// The control goes first so it flies whatever happens; the known-bads go last, because one of them (a speed
+// that is not a number) can take the game down on the grid's own assertion, and nothing must be hidden by it.
+const reports = await flyAll(OPTS, [controlMutant(), ...SAMPLE, ...POISONS]);
+const control = reports[0];
+const sampled = reports.slice(1, 1 + SAMPLE.length);
+const probes = [control, ...reports.slice(1 + SAMPLE.length)];
+
+test('the sweep can still see: the control flies clean and every known-bad is caught', () => {
+  assert.equal(probes.length, POISONS.length + 1);
+  judgeProbes(probes);          // throws if the control was dirty or a known-bad slipped through
+});
+
+test('a sign flipped or a field emptied in a body row leaves the game standing', () => {
+  const broken = sampled.filter((r) => r.kind === 'hard' || r.kind === 'skipped');
+  assert.deepEqual(broken.map((r) => r.label + ' - ' + r.notes[0]), [],
+    'the game could not fly these with a degenerate row');
+});
+
+test('a hull that is not a hull is still noticed', () => {
+  // The three hull mutants (this sample has one row per hull value) must all be reported, because a body with
+  // no hull is a body no shot can finish - and it must be reported as degenerate rather than a crash, since
+  // what the guards in game/bullets.js now do with an unreadable hull is leave it alone.
+  const hull = sampled.filter((r) => r.field === 'hull');
+  assert.equal(hull.length, 4);
+  for (const report of hull) {
+    assert.equal(report.kind, 'soft', report.label + ' should read as a mistake in the table, not a crash');
+  }
+  assert.ok(sampled.some((r) => r.kind === null), 'the whole sample read as bad, which is how a broken checker looks');
+});

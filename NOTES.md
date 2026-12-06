@@ -21604,3 +21604,56 @@ Suite: **2769 pass, 0 fail**. Reference run unchanged at `74371` (this session c
 edit was a comment). No release: 1.9.45 already shipped the guards, and what changed here is prose and a test.
 The v1.9.45 changelog line about a crash "that needed a freak to reach it" stands as written - the freak was the
 tooling - but the release notes for the next version should not lean on it as if a player could hit it.
+
+## Session 224 - the mutation lesson became a tool, and the tool found a painter that fell over
+
+Session 222 ended with a rule about mutations written in prose. This session made it a tool instead, on the
+grounds that a warning I am the only one who read is worth less than a harness that does it right.
+
+**`tools/mutate.js` writes bad numbers over `BALANCE.kinds` in memory** - `BALANCE.kinds.drifter.hull = 0` -
+which is the only honest place to do it: `KINDS` in game/kinds.js holds these same row objects and every
+behaviour reads its numbers off them, so a runtime patch is exactly the row being wrong, and unlike a text
+patch it cannot comment half a line away. The other thing it had to learn the hard way is that a process gets one
+game, so all the mutants are *batches* of one `playBatches`, each patch going on before its batch and coming off
+in `onBatch` - which also turns out to be how you attribute a crash, because the batch that never came back is
+the one that was patched when the game died.
+
+**Three things the tool had to be told before its answer meant anything.**
+
+1. *Coverage.* Left to the wave director, an eight-second flight meets two kinds and nothing else: **144 of 176
+   mutants were never exercised**, and the tool was happily reporting them as passes. Now each flight is planted
+   with ten bodies of its own mutated kind, half on the glass and half off it, and a flight that met none of its
+   own kind is reported as "never exercised" rather than clean.
+2. *What counts as breaking.* My first crowd check used a 2x-the-budget ceiling as a hard failure, and it "broke"
+   on `cost = -1` at 52 bodies - which the game sailed through. The soft line is now the arena's own budget
+   doubled; the hard line is PLAN section 2's own number, 600 enemies, past which a crowd is not a scene but a
+   runaway. That is a number from the plan rather than one I liked.
+3. *NaN is opt-in.* `--values` defaults to `0,-1`. A NaN in a field a position is built out of walks a body
+   nowhere, and `core/grid.js` refuses to file an item at a place that is not anywhere - an honest, fatal
+   assertion, so that class of mutant ends the sweep where it happens, and pretending otherwise just cost me a
+   25-minute run that printed nothing because `--quiet` had swallowed the summary line too.
+
+**The full sweep, `--prove --seconds 12`, 2026-12-06: 176 mutants flown, none fatal, 23 degenerate rows.**
+Twenty-two of them are `hull = 0` and `hull = -1` on every one of the eleven kinds, which puts bodies in the
+arena that nothing can finish - the guards from session 221 mean the game walks past them rather than dying,
+which is the better of two bad outcomes and the reason they read as degenerate rather than fatal. The twenty-
+third is `cost = -1`: the director spends the arena in cost units, so a negative cost over-fills it (52 bodies
+against a budget of 50). Nothing here says the table is wrong - all of it is a *what if a row were wrong*, and
+the answer today is that the game stands up.
+
+**What it found in shipped code.** `render/indicators.js` turns an off-screen body's angle into one of its ring
+slots. A NaN angle yields `Math.floor(NaN)`, `sectorOf`'s two bounds checks both wave a NaN through (familiar
+company: `hp <= 0`, `weight <= 0`), and `SLOTS[NaN]` is `undefined` - so the frame died reading `slot.threat`.
+The loop now asks whether it can locate the body before it asks anything else of it, and the failure of a lost
+body is then `core/grid.js` saying "an item at NaN,NaN cannot be filed in a grid", which names the problem,
+rather than a painter's `undefined` three steps downstream. That is the whole fix; it is paint-only for any
+state the shipped table can reach, the reference run is unchanged at `74371`, and it rides with the next release
+rather than costing one of its own (same call as session 221's guards, which are still unreleased too - a future
+release note should say both).
+
+Suite: **2772 pass, 0 fail** (+3 in `test/mutants.test.mjs`, ~2.5 s). Both ways of breaking that test were
+checked: blind the inspector and two of the three fail; put the old `hp <= 0` guard back and the third does.
+`tools/mutate.js --prove --seconds 12` takes about 25 s, which is cheap enough to run before touching anything
+that reads a body row - and worth running after, since the sweep's value is highest on a table someone just
+edited. Owner-gated list unchanged: closing-speed term and its requote, replay viewer watch-or-prove, TRIBUTE by
+keyboard, real-GPU plate.

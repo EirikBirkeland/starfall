@@ -149,6 +149,13 @@ export function collectIndicators(source, shipX, shipY, alpha) {
     const enemy = source[i];
     const x = paintX(enemy, alpha);
     const y = paintY(enemy, alpha);
+    // A body that cannot be located gets no arrow, and this has to be asked before anything else is
+    // worked out from the position: a non-finite one makes the distance, the fade and the weight
+    // non-finite as well, `weight <= 0` waves all of it through as if it were a number, and the sector
+    // a NaN angle picks is `SLOTS[NaN]` - `undefined`, which throws on the first thing added to it.
+    // `tools/mutate.js` found it by giving a kind a NaN speed, which paints a body at a place that
+    // does not exist (session 224).
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     // You can already see it, or its halo: no arrow for a thing on the glass.
     if (onScreen(x, y)) continue;
 

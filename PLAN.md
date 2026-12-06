@@ -2313,6 +2313,29 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       shotsPerSecond` in `player.js`, the same divisor in `tally.js`): a zero fire rate would mean a gun that never
       fires again, not a crash, and the table rule now rules that row out.
 
+- [x] **`tools/mutate.js`: the body table, one bad number at a time.** 2026-12-06. The lesson session 222 wrote
+      down (a mutation that appends a comment to a row line is a lie about the row) became a tool instead of a
+      warning: it writes a bad value over `BALANCE.kinds` **in memory** - which is what a row is at run time,
+      since `KINDS` in game/kinds.js holds these same objects - and flies one mutant per flight in one boot,
+      swapping the patch in and out between batches. Each flight is planted with ten bodies of its own kind
+      (half on the glass, half off it), because otherwise the wave director decides what a mutant touches: at an
+      eight-second window **144 of 176** mutants were never exercised at all, which the tool now says out loud as
+      "never exercised" instead of letting them read as passes. Full sweep, `--prove --seconds 12`, 2026-12-06:
+      **176 flown, 0 fatal, 23 degenerate rows** - 22 of them `hull = 0` or `hull = -1` on every kind, which put
+      bodies in the arena that no shot can finish, and one `cost = -1`, which lets the director over-fill (52
+      bodies against a budget of 50). `--prove` rides a control and three known-bads on the same boot, so "the
+      sweep found nothing" can be told apart from "the sweep cannot see". `test/mutants.test.mjs` keeps a slice
+      of it in the suite, and both ways of breaking that slice were checked: blind the checker and it fails,
+      put the old `hp <= 0` guard back and it fails.
+
+      It also found one shipped crash, and that was the point. `render/indicators.js` turns an off-screen body's
+      angle into a ring slot; a NaN angle picks `SLOTS[NaN]`, which is `undefined`, and the frame went down on
+      `slot.threat` - while the line above it, `weight <= 0`, waved the NaN straight through, the same
+      NaN-blindness as last session's `hp <= 0`. The loop now declines a body whose position it cannot read,
+      which also means the honest failure is `core/grid.js` refusing to file an item at NaN,NaN - a message that
+      names the problem - instead of a painter's `undefined` three steps downstream. Reference run unchanged
+      (74371); paint-only for any state the shipped table can reach, so no release of its own.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
