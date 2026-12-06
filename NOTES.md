@@ -22399,3 +22399,41 @@ that caught it was `git status` afterwards rather than luck; copy to `/tmp` befo
 `daily` claims (day belongs to the run that started on it, a daily banks like any run, a day best belongs to
 its own day) turned out to be held by 20 tests already - I looked, found nothing to do, and wrote that down
 instead of inventing work.
+
+## Session 240 - the HUD could be painted 84 px off the glass, at a size a player can hand it
+
+Third session in the "is this promise tested" vein, and the second real bug. Session 237 established the frame
+refuses to report a window under 320 px a side, and that a run plays there happily. Nobody had asked what the
+*interface* does there. The panels have fit tests down to phone sizes; the in-play HUD had none, and its
+top-left line is the one line that grows with the run: `TIME … LV n`, then `ENDLESS +12m`, then `TODAY 12-06`,
+then the challenge rule - each written after the end of the last, with nothing said about the glass.
+
+Measured rather than eyeballed. The harness records every painted word with its `x` and its measured `w`
+(`game.texts()`), which turns "does it fit?" into arithmetic: with the worst row the line can be handed - a
+seven-figure score and best, endless and 12m22s out, a daily, and `SWIFT CROWD` (the longest rule name) - the
+row is **404 px wide in a 320 px window**. It showed at 320x320 and at 400x300, and at nothing wider; the
+first thing off the glass was the rule, which is the worst of the four to lose.
+
+The fix measures the row before painting it and drops the least necessary mark until it fits, with the
+priority written down where the code is: the day first (the title and the ending card say it too), ENDLESS
+next (a status), the rule last (a NO DASH run has to keep being told it is a NO DASH run). The clock and the
+level are never dropped. Colours travel with the marks, and a test asserts the ink of each - gold is a
+reward, dim blue is where the arena came from, pink is the harm - because it would have been easy to flatten
+those into one style while moving the drawing into a loop.
+
+`test/hud-fit.test.mjs`, 4 tests, each proved to bite: never measuring (fit and order both fail), priority
+upside down (order fails), and a clamp greedier than it needs to be - which the suite caught by way of the
+guard that says "nothing of the clock row was painted", i.e. it noticed all the marks had silently gone. Held
+at six window sizes, and one of the four holds the *other* direction: at 1280x720 all three marks must still
+be there, so nobody can satisfy the narrow tests by switching marks off.
+
+Two things worth keeping. **One:** the stub records words in the coordinates they were given, *before* any
+camera translate, so world-space labels (a vacuum's `VACUUM`, say, at arena x=1500) look "off the glass" at
+every size. My first pass reported those as failures; the honest filter is "what overflows only when the
+window shrinks", and the probe says plainly how many words it is ignoring and why. **Two:** the suite count
+moved to 2823 before I added anything, and it was the release-notes test growing a case per manifest entry
+when v1.9.47 shipped - checked rather than assumed, since that same file bit the count when v1.9.46 landed.
+
+Suite **2827 pass**, reference run byte for byte `74371` (a render-only change; the simulation never sees the
+HUD), released as **v1.9.48**. Noticed on the way and deliberately left: at 320 px a boss's introduction name
+- world-space, centred, sized for a desktop - lies across the clock row. Same class, next pass.

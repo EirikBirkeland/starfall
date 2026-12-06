@@ -3643,3 +3643,32 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       the simulation is untouched - the reference run is byte for byte `74371`, so this is a tell-and-behaviour
       fix for a case that could only ever be seen in an iframe, released as its own small version because
       nothing else is queued to carry it.
+
+- [x] **The HUD's clock row can no longer run off a narrow window.** Following the 320 px floor found in
+      session 237 (the frame refuses to report a window smaller than that, `render/canvas.js`), the interface
+      was asked the same question - and the panels answered it (card, hangar and end-card fit tests go down to
+      phone sizes) but the in-play HUD never had one. Its top-left line writes `TIME … LV n`, then `ENDLESS`
+      once the schedule is outlasted, then `TODAY` on a daily, then the rule on a challenged run, each after
+      the end of the previous one and nothing said about the width of the glass. Measured with the harness's
+      own word records (every painted word's `x` and measured `w`), a run handed the worst row it can be
+      given - a seven-figure score, a seven-figure best, endless and 12m22s out, on a daily, under `SWIFT
+      CROWD`, the longest rule name - reaches **404 px wide in a 320 px window**, so the rule was painted 84
+      px off the glass and cut. It showed at 320x320 and 400x300 and nowhere wider.
+
+      `render/hud.js` now measures the row before painting any of it and drops the least necessary mark until
+      it fits: **the day first** (the title and the ending card both say it), **then ENDLESS** (a status, not
+      something to act on), **the rule last** - a run flown under `NO DASH` or `ONE HULL` has to keep being
+      told so. The clock and the level are never dropped. Colours went with the marks rather than being
+      flattened into one style, and a test asserts which ink each one is painted in, because the colour is
+      part of what the word means (gold is a reward, dim blue is where the arena came from, pink is the thing
+      that hurts you). `test/hud-fit.test.mjs` (4 tests) holds the fit at six window sizes, holds the drop
+      order, holds the fact that a window with room still says all three - so the clamp cannot quietly eat
+      marks on a normal display - and holds that the clock is never what gets dropped. Proven to bite three
+      ways: never measuring, turning the priority upside down, and making the clamp greedier than it needs to
+      be (which the suite caught by noticing every mark had gone). Suite **2827 pass**, reference run
+      unchanged, one render file touched, released as **v1.9.48**.
+
+      Noted and not fixed: at 320 px a boss's introduction name - world-space, centred, and painted at a size
+      meant for a real window - sits across the HUD's clock row. It is the same class of problem (type sized
+      for a desktop in a window the size of a stamp) and the next small-window pass should take the banners
+      in the same breath; the HUD row is the part that was running off the glass entirely.

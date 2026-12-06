@@ -245,33 +245,49 @@ export function drawHUD(ctx, fps) {
   // `TIME 902s` here and `15m02s` there.
   const clockLine = 'TIME ' + clockWords(world.elapsed) + '   LV ' + world.player.level;
   ctx.fillText(clockLine, PAD, PAD + 64);
-  // The two marks beside the clock are written one after the other, each measured off the last, so a
-  // run that is both endless and flown on a day says both and neither word lands on top of the other.
+  // Where the marks start: off the end of the clock, which is the one line that is always there.
   let markAt = PAD + ctx.measureText(clockLine).width;
-  if (world.endless) {
-    ctx.fillStyle = PALETTE.elite;
-    const endless = '   ' + endlessMark(world);
-    ctx.fillText(endless, markAt, PAD + 64);
-    markAt += ctx.measureText(endless).width;
-  }
-  // ...and which day it is, for a run flown on one (game/daily.js). Cool and not gold: the day is a
-  // fact about where the arena came from, where ENDLESS is a fact about the crowd still coming, and
-  // the two of them want to be readable apart from each other when a won run is handed back and
-  // carried on past both.
+  // The marks beside the clock: the crowd still coming (`ENDLESS`), the day the arena came from (`TODAY`),
+  // and the harder rule the run stands under. They are written one after the other, each measured off the
+  // last, so a run that is endless and flown on a day and standing under a rule says all three and none of
+  // them lands on top of another. The three want to be readable apart: gold is a reward, the cool dim blue is
+  // a fact about where the arena came from, and pink is the arena's own colour for the thing that hurts you
+  // - a warning that stays true for the whole of the run.
+  //
+  // They are also the only words here that may be dropped, and they have to be able to be. The frame will not
+  // report a window under 320 px on a side (render/canvas.js), and this row measured at that size runs past
+  // the glass: a seven-figure score, `ENDLESS +1234m`, `TODAY 12/06` and `SWIFT CROWD` together reach 404 px
+  // in a 320 px window (session 240, measured off the harness's own word records - `x` and `w` of every word
+  // a frame paints). So the row is measured before anything is painted and the least necessary mark comes off
+  // first, in the order written below: the day first, because the title and the ending card both say it as
+  // well; then ENDLESS, which is a status rather than something to act on; and the rule last of all, because
+  // a run flown under NO DASH or ONE HULL has to go on being told so. The clock and the level are never
+  // dropped - a run that will not say how long it has been is not worth reading.
+  const marks = [];
+  if (world.endless) marks.push({ word: '   ' + endlessMark(world), ink: PALETTE.elite, keeps: 2 });
   const day = hudWords(world);
-  if (day !== '') {
-    ctx.fillStyle = PALETTE.uiDim;
-    ctx.fillText('   ' + day, markAt, PAD + 64);
-    markAt += ctx.measureText('   ' + day).width;
-  }
-  // ...and which harder rule the run stands under, for a run that stands under one
-  // (game/challenges.js). Pink, the arena's own colour for the thing that hurts you, and not the
-  // gold of ENDLESS or the dim blue of the day: the rule is neither a reward nor a fact about where
-  // the arena came from - it is a warning that stays true for the whole of the run.
+  if (day !== '') marks.push({ word: '   ' + day, ink: PALETTE.uiDim, keeps: 1 });
   const rule = challengeHudWords(world);
-  if (rule !== '') {
-    ctx.fillStyle = PALETTE.pink;
-    ctx.fillText('   ' + rule, markAt, PAD + 64);
+  if (rule !== '') marks.push({ word: '   ' + rule, ink: PALETTE.pink, keeps: 3 });
+
+  // Room left on the line, with the frame's own margin kept clear at the right edge.
+  const room = W - PAD - markAt;
+  const rowFits = () => {
+    let used = 0;
+    for (const mark of marks) used += ctx.measureText(mark.word).width;
+    return used <= room;
+  };
+  while (marks.length > 0 && !rowFits()) {
+    let least = 0;
+    for (let i = 1; i < marks.length; i++) {
+      if (marks[i].keeps < marks[least].keeps) least = i;
+    }
+    marks.splice(least, 1);
+  }
+  for (const mark of marks) {
+    ctx.fillStyle = mark.ink;
+    ctx.fillText(mark.word, markAt, PAD + 64);
+    markAt += ctx.measureText(mark.word).width;
   }
 
   // Which primary the run is flying (game/weapons.js). It is picked once, on the title,
