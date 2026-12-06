@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.46",
+    "date": "2026-12-06",
+    "released": "2026-12-06T09:25:19.765Z",
+    "summary": "STARFALL.recorder: record your own runs in the browser and fly them back, plus five floored numbers",
+    "added": 2522,
+    "removed": 38,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.45",
     "date": "2026-12-06",
     "released": "2026-12-06T03:37:42.529Z",
