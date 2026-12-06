@@ -21902,3 +21902,51 @@ test run says. Two of the four bite-proofs were re-run after that; one of them h
 
 Suite: **2780 pass, 0 fail** (+1). Owner-gated list unchanged: closing-speed term and its whole-deck requote,
 replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
+
+## Session 230 - every warning is said out loud as well as drawn
+
+Session 226 wrote down what a warning *is* and session 229 proved the night cannot eat one. The next question the
+taxonomy opens is the other sense: a warning is the only span in which a player is being asked to decide, and the
+screen is a crowded place - a body mid-wind-up in the middle of a crowd, or out at the edge of the Eclipse's
+light, is a shape that gets missed. So: does every warning the game can start also *say* something? Answer: yes,
+all of them, and now a test holds that.
+
+**The rule, and how it is checked.** `test/announced-warning.test.mjs` scans `src/game/*.js` for the places the sim
+starts a warning clock, which today are always a paired write - `x.timer = <warn>` and `x.stageTime = <warn>` (or
+`.beat =`) on the next line, where `<warn>` names a warning row (`spec.wind.time`, `hunt.aim.time`, `spec.warn`,
+`phase.windup`, `spec.brace`). At each one it requires a cue ask in the enclosing function: `cueBeep`, `cueChord`,
+`cueNoise`, or `shout`, which is `kinds.js`'s one-line wrapper round `cueBeep` and which a rule that only looked
+for `cue` would have missed in three of the four body warnings. Measured 2026-12-06: **11 starts - six boss
+wind-ups, four body warnings, one pack brace - 10 cueing in their own function and 1 in a group.** The group is a
+hive lighting a share of its cells on one beat (`lightTheCore`), announced once by `lightCells`, which is exactly
+the decision `game/flock.js` makes in words for a pack: "twenty bodies drawing a warning each would be a wall of
+noise and nobody would read it." The exception is *checked*, not trusted: the announcer's own body is read and has
+to cue.
+
+Three bite-proofs, all three landing: deleting the pulsar's `cueBeep` fails it, deleting `lightCells`' cue fails it
+(so the group exception cannot rot into a free pass), and hiding one clock start behind a local variable fails it -
+which is what the assertion on the count of 11 is for. A rule that silently stops seeing things is worse than a
+rule that fails, and this family of tests has now had that said in three different files.
+
+**Both of my first two readings were wrong, in opposite directions, and both were my scanner rather than the game.**
+Scanning the *table* for a `sound` sitting beside each warning row called **13 of 19 warnings silent** - wrong,
+because the game does not name those rows consistently: the pulsar's is `markSound`, a boss spawn's is
+`wind.sound`, and the sim reaches whichever name the row chose to use. Then the first version of the *code* scan
+called **9 of 11 silent**, because the code that found the enclosing function was slicing from the last function
+start in the file instead of the one containing the line - so `bosses.js` looked like one giant function whose
+body contained no cues, except where it accidentally did. The lesson is the one this project keeps relearning: a
+scan that cannot see something reports its absence as a fact, so read the code before believing a table of
+results, and check the scan on a case you already know the answer to. (It is also session 229's rule about
+mutations applied with an unverified anchor, in yet another hat.)
+
+**The taxonomy is now one thing.** `test/warning-taxonomy.mjs` holds `WARNER`, `DURATION`, `warningsIn` and
+`isWarningExpr`, shared by `test/telegraph-floor.test.mjs` (which had its own copy) and the new file, so the two
+cannot drift. It gained **`brace`** while I was in there: a swarmling pack's telegraph *is* its bunching - which is
+the pack's only warning - so `flock.brace` (0.7 s) belongs to the set. Body warnings went from 4 to 5, all still
+above the 0.4 s floor; boss warnings are unchanged at 15.
+
+Suite: **2783 pass, 0 fail** (+3). No shipped code was touched, so the ride-out list stays at five items and no
+release question arises. A next step this suggests, if the same question is worth asking on the harm side: whether
+every attack that *lands* also has an impact cue, which is the same shape of rule with the pairing reversed.
+Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE
+by keyboard, real-GPU plate.

@@ -21,42 +21,29 @@
  *     it is the attack being an attack. A rest between attacks (`hunt.rest.time`) is neither.
  *
  * The rows already name themselves honestly, so the classification is read off the key names rather than copied
- * by hand: a duration is a warning when it is called `windup`, `warn` or `fuse`, or when the row above it is
- * called `aim`, `wind`, `warn`, `windup` or `fuse`. That catches `spit.wind.time`, `hunt.aim.time`,
- * `lock.aim.time`, `pulse.warn`, every boss `windup` and the arrival `warn.time`, and leaves `beam.time`,
- * `lunge.time`, `dive.time` and `rest.time` alone. `render/` may draw any of them; the promise is about time,
- * and this is the only place the two classes are separated.
+ * by hand - a duration is a warning when it is called `windup`, `warn`, `fuse` or `brace`, or when the row above
+ * it is called `aim`, `wind`, `warn`, `windup` or `fuse`. That catches `spit.wind.time`, `hunt.aim.time`,
+ * `lock.aim.time`, `pulse.warn`, `flock.brace`, every boss `windup` and the arrival `warn.time`, and leaves
+ * `beam.time`, `lunge.time`, `dive.time` and `rest.time` alone. `render/` may draw any of them; the promise is
+ * about time. The classifier lives in `test/warning-taxonomy.mjs` so that
+ * `test/announced-warning.test.mjs` measures the same set of rows and the two cannot drift apart.
  *
  * **The floors.** Bosses are held to `telegraphMin` itself, the game's own number - today 0.6 s against a
  * shipped minimum of 0.7 s (measured 2026-12-06, 15 boss warnings). Bodies are held to `KIND_MIN`, which is a
  * decision rather than a row: about a quarter of a second is what it takes a person to notice something and
  * start moving, and a warning that ends before they have started is a warning they never had, so the floor is
  * 0.4 s and the shortest shipped body warning is 0.45 s - the spitter's wind-up, unchanged since it was
- * measured on 2026-12-06 (4 warnings). The floor sits under the shipped minimum on purpose: it is a line the
- * game cannot cross by accident, not a number tuned to one row so that changing that row means changing a test.
+ * measured on 2026-12-06 (5 warnings, the fifth a pack's brace at 0.7 s). The floor sits under the shipped
+ * minimum on purpose: it is a line the game cannot cross by accident, not a number tuned to one row so that
+ * changing that row means changing a test.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE } from '../src/game/balance.js';
+import { warningsIn } from './warning-taxonomy.mjs';
 
 const KIND_MIN = 0.4;        // seconds a body must give you to answer, as opposed to `telegraphMin` for bosses
-const WARNER = /^(windup|warn|aim|wind|fuse)$/;
-const DURATION = /^(time|warn|windup|fuse)$/;
-
-/**
- * Every warning duration below `node`, as [path, seconds]. A number is a warning when its own name says so, or
- * when the row it sits in does (`aim: { time: 1.25 }` is the sniper's lock, `wind: { time: 0.45 }` the spitter's).
- */
-function warningsIn(node, parentKey, path, into) {
-  for (const [key, value] of Object.entries(node)) {
-    const at = `${path}.${key}`;
-    if (value && typeof value === 'object') { warningsIn(value, key, at, into); continue; }
-    if (typeof value !== 'number') continue;
-    if (WARNER.test(key) || (WARNER.test(parentKey) && DURATION.test(key))) into.push([at, value]);
-  }
-  return into;
-}
 
 test('every phase of every boss warns for at least telegraphMin', () => {
   const floor = BALANCE.bosses.telegraphMin;

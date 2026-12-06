@@ -2360,6 +2360,26 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
       that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
 
+- [x] **Every warning the game gives, it gives out loud too.** 2026-12-06: the audio twin of session 220's
+      tell-clock rule. A warning is the only span in which a player is being asked to decide, and the screen is a
+      crowded place - a body mid-wind-up in a crowd, or in the Eclipse's night, is a shape that gets missed - so
+      a tell that exists only in pixels is a tell half the players will not get. `test/announced-warning.test.mjs`
+      finds every place the sim starts a warning clock (always a paired `timer`/`stageTime`-or-`beat` write today,
+      with the duration naming a warning row) and requires the function that starts it to ask for a cue:
+      **11 starts, 10 cueing in their own function, 1 in a group** - a hive lighting a share of its cells on one
+      beat (`lightTheCore`) is announced once by `lightCells`, which is flock.js's own decision said out loud
+      ("twenty bodies drawing a warning each would be a wall of noise"). That exception is checked rather than
+      trusted: the caller has to cue or the test fails, and it was proven to fail by deleting the caller's cue -
+      as were a deleted pulsar cue and a clock hidden behind a local variable, which is what the assertion on the
+      count of 11 is for. Two things came out of writing it. The first is that my first two readings of this were
+      both wrong in opposite directions - scanning the *table* for a `sound` beside each warning row called 13 of
+      19 warnings silent, because the game names those sounds `markSound` and `wind.sound` rather than always
+      `sound`, and a first version of the code scan called 9 of 11 silent because its enclosing-function slicing
+      was broken. Both were fixed by reading the code rather than the shape of my scan's output. The second is that
+      the warning taxonomy is now one thing (`test/warning-taxonomy.mjs`) shared by the floor test and this one,
+      and it gained `brace`: a swarmling pack's telegraph *is* its bunching, so `flock.brace` - 0.7 s - is the only
+      warning that kind gives, and body warnings went from 4 to 5.
+
 - [x] **The night cannot eat a promise that does not walk.** 2026-12-06: `render/darkness.js` punches holes for
       the ship, every shot and bullet, the boss's own bodies, its door, its blades and its call marks - and covers
       up everything else in the world pass, including a body mid-telegraph. `test/darkness.test.mjs` already priced
