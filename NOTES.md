@@ -22259,3 +22259,8 @@ no browser. Suite **2807 pass** (2802 + 5), reference run unchanged at `74371`.
 
 Also learned the hard way: one of my own probe scripts "reverted" a file with `git checkout --` and threw away
 uncommitted work in it; the backup-copy habit is now part of how I do bite checks.
+
+**Released as v1.9.46** (`455f928`, "STARFALL.recorder: record your own runs in the browser and fly them back,
+plus five floored numbers"), the first release since v1.9.45 and the one the five pending correctness-only
+hardenings were owed - indicators, steering, `countOf`, and the two `drifting` floors are all named in its
+note, so nothing rode out silently. Shelf test boots all 155 releases, 4/4 green.
