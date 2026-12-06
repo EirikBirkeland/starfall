@@ -22327,3 +22327,33 @@ matched nothing because the size names contain spaces (now unknown names throw a
 the careless hand is `policy human + picks random`, which is `difficulty-arc.js`'s own default and should have
 been imported from the start. The tool also now prints the `ARC.minDeaths` warning before any verdict built on
 a middle, because three deaths do not carry a median and I nearly printed one anyway.
+
+## Session 238 - the alt-tab promise, which was kept in two files and tested in neither
+
+After committing the window work I looked for the next untested claim rather than inventing one, and a grep
+for `blur` turned up a promise quoted straight out of PLAN section 6 - a run stops when nobody is looking at
+it, and comes back to the arena you left and not to its wreck - with no test touching either half. I came in
+expecting a bug, because the obvious shape of this bug is "pause but forget to release the keys, and the ship
+lurches on resume" or "release the keys but never pause, and the run fights itself in a background tab".
+Neither: `input/index.js:42` hangs `clearInput` on `blur` and `main.js:1647` hangs `loseFocus`, which calls
+`pauseRun` and raises the panel. The misleading clue was `keyboard.js`'s own comment on `clearKeys` - "called
+when the window loses focus" - which points at that first listener rather than at anything in its own file.
+
+`test/lose-focus.test.mjs`, 5 tests, all passing on the first run, each half proved to bite by deletion:
+
+- take `clearInput` off the `blur` listener and two tests fail - the let-go test, and the alt-tab test;
+- take `loseFocus` off it and three fail - the hold test, the alt-tab test, and the double-hold test;
+- the alt-tab test tells its story twice on purpose: pause forced *without* the let-go (a key whose `keyup`
+  was spent in another application, so the ship is still being pushed after resume and travels a measurable
+  distance and is still moving), then the shipped game, where the same resume settles the ship under 20 px/s
+  and within a fraction of that distance. A test that only asserts the good case would have gone quiet the
+  day someone deletes a listener.
+
+Also asserted, because they are the cheap edges a refactor trips on: a blur on the title or over an ended run
+raises no pause (`pauseRun` answers false outside `PLAY`), and blurring a held run twice is still one hold
+with one Escape out. Suite **2819 pass** (2814 + 5), reference run unchanged at `74371`, no shipped file
+touched, so no release.
+
+Nothing here was broken. That is worth writing down as loudly as the bugs: the second audit in two sessions
+that started "this smells like a bug" and ended "this is correct, and now it stays correct" - the value of
+these is the regression, not the find.
