@@ -22,6 +22,7 @@ import { drawIcon, tintOf } from './icons.js';
 import { fitOneLine } from './fit.js';
 import { glowFor, paintGlow } from './glow.js';
 import { view } from './canvas.js';
+import { dashButton, thumbUsed } from '../input/touch.js';
 
 const PAD = 22;
 const FONT_HUGE = '800 30px "Segoe UI", system-ui, sans-serif';
@@ -36,11 +37,21 @@ const GLOW_GOLD = 'rgba(255,215,106,0.85)';
 const TEXT_HALO = 0.22;
 const TEXT_HALO_WIDTH = 5;
 const PIP_HALO_RADIUS = 15;
+const PIP_REACH = 8;        // px a hull pip stands above and below its own line
 
 // The leech's meter (game/leech.js), pinned under the hull pips it is filling up.
 const LEECH_W = 96;         // px wide - about the width of the three pips above it
 const LEECH_H = 5;          // px tall
 const LEECH_DROP = 26;      // px of corner below the pips for the label
+const HULL_PIPS_AT = PAD + 34;   // px down the glass the hull pips stand on
+/**
+ * The lowest pixel the hull readout can reach - the pip row and the height of a pip, said once because
+ * the thumb's pause plate has to keep out of it (input/touch.js `PAUSE_FLOOR`) and a test wants to ask
+ * whether it did (test/touch-fit.test.mjs). The plate's own floor is deliberately lower than this: it
+ * is a floor for a window so short the two buttons would otherwise share a corner, and it keeps air.
+ */
+export const HULL_BOTTOM = HULL_PIPS_AT + PIP_REACH;
+const XP_CLEAR = 6;         // px of glass to keep between the XP row and the dash's ring
 
 /** The XP bar's gradient, built once per width instead of once per frame. */
 let xpGradient = null;
@@ -90,9 +101,9 @@ function drawHullPips(ctx, x, y) {
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(11, 0);
-    ctx.lineTo(-7, 8);
+    ctx.lineTo(-7, PIP_REACH);
     ctx.lineTo(-4, 0);
-    ctx.lineTo(-7, -8);
+    ctx.lineTo(-7, -PIP_REACH);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -303,9 +314,9 @@ export function drawHUD(ctx, fps) {
   ctx.fillStyle = PALETTE.uiDim;
   ctx.font = FONT_LABEL;
   ctx.fillText('HULL', W - PAD, PAD + 12);
-  drawHullPips(ctx, W - PAD, PAD + 34);
+  drawHullPips(ctx, W - PAD, HULL_PIPS_AT);
   // And what it takes to get one back, when the run has bought a way to (game/leech.js).
-  drawLeechMeter(ctx, W - PAD, PAD + 34 + LEECH_DROP);
+  drawLeechMeter(ctx, W - PAD, HULL_PIPS_AT + LEECH_DROP);
   ctx.textAlign = 'left';
 
   // XP bar, bottom.
@@ -337,7 +348,8 @@ export function drawHUD(ctx, fps) {
 
   ctx.textAlign = 'center';
   ctx.font = FONT_TINY;
-  haloText(ctx, 'LEVEL ' + world.player.level + '   \u00b7   ' + world.xp + '/' + world.xpNeed + ' XP', W / 2, by - 8, PALETTE.xpText, GLOW_MINT);
+  const xpWords = 'LEVEL ' + world.player.level + '   \u00b7   ' + world.xp + '/' + world.xpNeed + ' XP';
+  haloText(ctx, xpWords, xpRowX(ctx, W, H, by - 8, xpWords), by - 8, PALETTE.xpText, GLOW_MINT);
   ctx.textAlign = 'left';
 
   // Frame rate, bottom-right, unobtrusive.
@@ -405,8 +417,43 @@ export function bossBarLayout(W) {
   return { x: (W - w) / 2, y: BAR_TOP, w: w, h: BAR_H };
 }
 
-function drawBossBar(ctx, W, boss) {
-  const bar = bossBarLayout(W);
+/** The point size inside a font string, for arithmetic that has to know how tall the type is. */
+function sizeOf(font) {
+  const found = /(\d+(?:\.\d+)?)px/.exec(String(font));
+  return found === null ? 12 : Number(found[1]);
+}
+
+/**
+ * Where the XP row is centred.
+ *
+ * Centred on the bar it sits over - except when the thumb's dash lives in that band too. The disc is
+ * translucent, but its ring and its word are not, and a bright ring through the end of the row is a row
+ * you cannot read. Measured 8 Dec 2026 in a 320 px window with a finger on the glass: a level-100 row
+ * came to 1.5 px *inside* the disc, a level-49 row 0.5 px inside and a level-2 row 1.7 px out, so the
+ * old position had no margin at all at that width and the widest row a run ever writes was already
+ * through it.
+ *
+ * So the row is pulled left by exactly what clearing the disc needs and not one pixel more, which on a
+ * keyboard run - and on any window wide enough for both - leaves it exactly where it has always been.
+ * The disc is measured at the row's own height rather than at its widest, because a thumb's disc is a
+ * circle and its bottom, where the XP row lives, is thin; and the clearance is spent off the *corner* of
+ * the row's box, which is whatever comes nearest a centre sitting above and to the right of it. Taking
+ * the disc's left edge at the row's height - the first way this was written - promised 6 px and delivered
+ * 2.5 (measured 8 Dec 2026).
+ */
+function xpRowX(ctx, W, H, baseline, words) {
+  if (!thumbUsed()) return W / 2;
+  const dash = dashButton(W, H);
+  const top = baseline - sizeOf(FONT_TINY) * CAP_OF_SIZE;
+  const dy = top - dash.y;
+  const reach = dash.r + XP_CLEAR;
+  if (Math.abs(dy) >= reach) return W / 2;        // the disc is nowhere near this height
+  const room = dash.x - Math.sqrt(reach * reach - dy * dy);
+  const half = ctx.measureText(words).width / 2;
+  return clamp(Math.min(W / 2, room - half), PAD + half, W / 2);
+}
+
+function drawBossBar(ctx, W, boss) {  const bar = bossBarLayout(W);
   const share = bossHullShare(boss);
   const flare = bossFlare(boss);
   const tint = bossTint(boss);
