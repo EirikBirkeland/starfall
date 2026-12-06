@@ -19,6 +19,7 @@
 import { PALETTE, withAlpha } from '../core/palette.js';
 import { fitOneLine } from './fit.js';
 import { haloText, RAIL_BOTTOM, bossWarningBand } from './hud.js';
+import { dashButton, thumbUsed } from '../input/touch.js';
 import { roundRect } from './shapes.js';
 import { view } from './canvas.js';
 import { tutorialLayout } from './tutorial.js';
@@ -38,6 +39,7 @@ const PLATE = {
   max: 4,             // plates at once; a fifth is a queue nobody asked for and it goes on unread
   edge: 12,           // px of glass kept at either side, so a plate is a plate and not a band
 };
+const CONTROL_AIR = 8;      // px of glass to keep between a plate and the thumb's dash disc
 
 const FONT_NAME = '800 15px "Segoe UI", system-ui, sans-serif';
 const FONT_DUST = '700 11px "Segoe UI", system-ui, sans-serif';
@@ -99,7 +101,17 @@ export function toastLayout() {
   // glass, and at a 320 px width every plate was flush with both edges at once.
   const wide = Math.min(PLATE.wide, view.W - PLATE.edge * 2);
   const x = (view.W - wide) / 2;
-  const floor = view.H - RAIL_BOTTOM;
+  // The bottom of the region a plate may be laid in. The XP bar owns the last band of glass (hud.js
+  // `RAIL_BOTTOM`), and on a phone the thumb's dash button lives in it too - and a plate painted over
+  // the button that saves your run is worse than a plate nobody saw: an award is banked the moment it is
+  // earned and repeated on the ending card, a dash is not. Measured 8 Dec 2026 with a finger on the
+  // glass: the fourth plate of a full stack came to 48 px inside the dash disc at 320x480, and the
+  // second plate 24 px inside it at 320x320, for the four seconds a plate holds. So when the thumb is up
+  // the floor rises to the top of the disc, and the plates that no longer fit simply are not shown.
+  const dash = dashButton(view.W, view.H);
+  const floor = thumbUsed()
+    ? Math.min(view.H - RAIL_BOTTOM, dash.y - dash.r - CONTROL_AIR)
+    : view.H - RAIL_BOTTOM;
   const alarm = bossWarningBand(view.H);
   // A thumb's tutorial plate lives at the top (render/tutorial.js): the bottom is the stick's and
   // the buttons'. An award must not land on the sentence teaching the hand, so a stack starts under

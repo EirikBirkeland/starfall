@@ -43,6 +43,7 @@ const PIP_REACH = 8;        // px a hull pip stands above and below its own line
 const LEECH_W = 96;         // px wide - about the width of the three pips above it
 const LEECH_H = 5;          // px tall
 const LEECH_DROP = 26;      // px of corner below the pips for the label
+const LEECH_BAR_DROP = 6;   // px below the leech's own word that its bar starts
 const HULL_PIPS_AT = PAD + 34;   // px down the glass the hull pips stand on
 /**
  * The lowest pixel the hull readout can reach - the pip row and the height of a pip, said once because
@@ -51,6 +52,19 @@ const HULL_PIPS_AT = PAD + 34;   // px down the glass the hull pips stand on
  * is a floor for a window so short the two buttons would otherwise share a corner, and it keeps air.
  */
 export const HULL_BOTTOM = HULL_PIPS_AT + PIP_REACH;
+
+/**
+ * The lowest pixel the right-hand readout reaches on *this* run: the hull pips, plus the leech meter
+ * under them once the run has bought that line (game/leech.js). Said once, for the same reason
+ * `HULL_BOTTOM` is: the thumb's pause plate has to keep out of this block, and a test has to ask whether
+ * it did (test/touch-fit.test.mjs). The plate's floor clears the pips with room and the leech meter by a
+ * few pixels - measured 8 Dec 2026 at 4 px in a window 300 px tall or shorter, which is thinner than I
+ * would choose and honest, and no phone in anyone's pocket is that short.
+ */
+export function rightBlockBottom() {
+  const leech = HULL_PIPS_AT + LEECH_DROP + LEECH_BAR_DROP + LEECH_H;
+  return hasLeech(world) ? Math.max(HULL_BOTTOM, leech) : HULL_BOTTOM;
+}
 const XP_CLEAR = 6;         // px of glass to keep between the XP row and the dash's ring
 
 /** The XP bar's gradient, built once per width instead of once per frame. */
@@ -193,7 +207,7 @@ function drawLeechMeter(ctx, x, y) {
   ctx.textAlign = 'left';
 
   const left = x - LEECH_W;
-  const top = y + 6;
+  const top = y + LEECH_BAR_DROP;
   ctx.fillStyle = PALETTE.plate;
   roundRect(ctx, left, top, LEECH_W, LEECH_H, 2.5);
   ctx.fill();

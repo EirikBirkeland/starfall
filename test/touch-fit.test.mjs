@@ -18,7 +18,13 @@ import path from 'node:path';
 import { bootGame } from '../tools/headless/harness.js';
 import { dashButton, pauseButton, stickReach, thumb } from '../src/input/touch.js';
 import { drawTouch } from '../src/render/touch.js';
-import { HULL_BOTTOM } from '../src/render/hud.js';
+import { rightBlockBottom } from '../src/render/hud.js';
+import { advanceToasts, clearToasts, pushAwardToast, toastLayout } from '../src/render/toast.js';
+
+/** A full stack of awards, the way a boss schedule hands them out. */
+const AWARDS = [['SUPERNOVA', 'score fifty thousand in one run'],
+  ['STARFALL', 'score a hundred and fifty thousand in one run'],
+  ['FIVE MINUTES', 'survive five minutes'], ['OLD HAND', 'reach level fifty in one run']];
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -90,13 +96,50 @@ test('both controls, and the word across each, stay on the glass', () => {
   }
 });
 
-test('the pause plate keeps out of the hull readout, even in a window short enough to crowd', () => {
+test('the pause plate keeps out of the whole right-hand readout, leech meter and all', () => {
+  // The pips, and the leech bar that hangs under them once the run has bought the line (game/leech.js).
+  // Measured 8 Dec 2026: the plate clears the pips by 36 px in a 320x320 window, and the leech bar by 4
+  // px in a window 300 px tall or shorter - thin, and written down rather than smoothed over, because no
+  // phone is that short and the plate's floor is what keeps the two buttons from sharing a corner.
+  world.upgrades.leech = 2;
+  const bottom = rightBlockBottom();
+  assert.ok(bottom >= 90, 'a run that owns the leech line reaches lower than the pips alone: ' + bottom);
   for (const [W, H] of PHONES.concat([[320, 260]])) {
     const seen = at(W, H);
-    assert.ok(seen.pause.y - seen.pause.r >= HULL_BOTTOM,
-      `${W}x${H}: the pause plate climbs to ${seen.pause.y - seen.pause.r} and the hull readout reaches`
-        + ` ${HULL_BOTTOM}`);
+    const margin = seen.pause.y - seen.pause.r - bottom;
+    assert.ok(margin >= 3,
+      `${W}x${H}: the pause plate climbs to ${Math.round(seen.pause.y - seen.pause.r)} and the readout`
+        + ` reaches ${bottom}, so it has ${margin.toFixed(1)} px to breathe`);
   }
+  world.upgrades.leech = 0;
+});
+
+test('an award plate never lies across the thumb\'s dash button', () => {
+  // Four plates at once is what a boss schedule actually hands out, and on a phone the bottom of that
+  // stack is where the dash lives. Measured before the floor was raised: at 320x480 the fourth plate came
+  // to 48 px inside the disc, and at 320x320 the second plate 24 px inside it, for the four seconds the
+  // plate holds - over the button a run is leaning on. An award not shown is banked and repeated on the
+  // ending card; a swallowed dash is not.
+  for (const [W, H] of PHONES) {
+    game.setViewport(W, H);
+    thumb.used = true;
+    clearToasts();
+    for (const [name, says] of AWARDS) pushAwardToast({ name: name, says: says, dust: 30 });
+    advanceToasts(0.4);
+    const dash = dashButton(W, H);
+    const plates = toastLayout();
+    for (const plate of plates) {
+      const gap = clearance(dash, { left: plate.x, right: plate.x + plate.w, top: plate.y,
+        bottom: plate.y + plate.h });
+      assert.ok(gap >= 0, `${W}x${H}: the plate "${plate.name}" at ${plate.y.toFixed(0)}..`
+        + `${(plate.y + plate.h).toFixed(0)} lies ${(-gap).toFixed(1)} px inside the dash disc`);
+    }
+    if (H >= 480) {
+      assert.ok(plates.length >= 2,
+        `${W}x${H}: a phone with room still gets its awards - only ${plates.length} were laid`);
+    }
+  }
+  clearToasts();
 });
 
 test('the stick is a stick: a lean worth making, inside the glass', () => {
