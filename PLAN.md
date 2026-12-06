@@ -2213,14 +2213,26 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
 - [ ] **The weaver is the honest candidate for a dial.** Now that the shares have a denominator, one body is
       over-lethal on both hands by about the same amount: **weaver, 4.50 on the careless hand and 4.21 on the
       aware one** - 6.6% of the careless arena taking 29.5% of its deaths and 40.6% of its hulls, on 44 and 24
-      deaths respectively (session 218, 48 seeds, 20-minute window). That is the first time this project has had
-      a suspect that is not an instrument: the drifter is scenery, the pulsar turned out to be a blind spot, and
-      the Eclipse is the Eclipse. Before anything is tuned: it has to be measured at the **five-minute pricing
-      window** the deck is priced at rather than the arc's twenty, because a late arrival's share of a short
-      window is a different number; the weaver's own mechanics (it is the body that draws the ship into a knot,
-      which is a different kind of danger from a body that hits hard) may be exactly what the index is picking
-      up, in which case lowering its weight would flatten the interesting thing; and session 216's lesson
-      applies - check what the hand can see before blaming the enemy.
+      deaths respectively (session 218, 48 seeds, 20-minute window). The drifter turned out to be scenery, the
+      pulsar a blind spot, and the Eclipse is the Eclipse, so this is the first suspect with a denominator behind
+      it - which is not the same as being innocent.
+
+      What a weaver actually *is*, from its own balance row: **the fastest common body in the game** - 172 px/s
+      against the drifter's 76 and the darter's 104 - with one hull, a wobble and `from: 0`, so it is in the
+      arena from the first second and it kills by arriving at you at speed. That points straight back at the hand
+      for a third reading, and a subtler one than the mark: `dodgeCrowd` pushes away from a body by **how far** it
+      is and never by **how fast it is closing**, even though the same file models arrival time for a darter's
+      lunge. A 172 px/s body crosses the hand's whole 130 px of personal space in three quarters of a second, so
+      the fastest body is the one the threat model is structurally worst at avoiding - and the air sweep says so
+      obliquely, because tripling the room does not reduce the weaver's share of the deaths, it **raises** it
+      (28%, 30%, 33%, 33% across ×0.7 to ×2). Extra distance buys nothing when what is crossing it is fast.
+
+      So the experiment is neither a nerf nor more air: put a closing-speed term into the crowd dodge and see
+      whether the weaver's index falls toward 1. If it does, every killer table this project printed was skewed by
+      a second blind spot and the balance was never the question. If it does not, the weaver is genuinely
+      over-lethal and worth a dial - measured at the **five-minute pricing window** like a card rather than the
+      arc's twenty, and remembering that fast-and-thin may be precisely the early pressure the game wants, in
+      which case the fix is nothing at all.
 
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.

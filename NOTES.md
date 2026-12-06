@@ -21306,3 +21306,24 @@ The tool came out of a scratch probe, which is worth a note in itself: my probe 
 version passed `--bot` through the shared shard plumbing, reproduced the careless numbers to the sample
 (22,208 samples both), and produced the first real aware-hand reading. Two of the tool's own tests exist to
 keep that plumbing honest, and the suite is at **2,752 pass, 0 fail** with them.
+
+### A thing I wrote from memory, and the balance row corrected it
+
+The item I opened with said the weaver "is the body that draws the ship into a knot". It is nothing of the
+sort. I had never read its row: **172 px/s, one hull, a wobble, `from: 0`** - the fastest common body in the
+game (the drifter manages 76, the darter 104, the tank 48), in the arena from the first second, killing by
+arriving at you at speed. It is a fast thing you can barely hit rather than a nasty thing with a mechanic, and
+its index of 4.5 is a lot more legible once you know that.
+
+That turned into the reading the item should have asked in the first place. `dodgeCrowd` pushes away from a body
+by *how far* it is, never by *how fast it is closing* - even though the same file models arrival time for a
+darter's lunge. A body doing 172 px/s crosses the hand's whole 130 px of personal space in three quarters of a
+second. And the air sweep, re-cut by killer instead of by total, says the quiet part: give the hand three times
+the room and the weaver's share of the deaths does not fall, it **rises** - 28%, 30%, 33%, 33% across ×0.7 to ×2
+of personal space. Distance is not what a fast body needs from you.
+
+So the next experiment is a closing-speed term in the crowd dodge, not a weaver nerf: if its index falls toward 1
+when the hand can see a body *approaching*, then this is the second blind spot in a week and the balance was
+never the question. Written into the item, with the five-minute pricing window named as the place any dial turn
+has to be measured. The lesson underneath is the one I keep needing: **read the row before describing the
+enemy.** Guessing what a body is from its name is how the drifter got accused of crowding.
