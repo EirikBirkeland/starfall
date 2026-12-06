@@ -1,5 +1,25 @@
 # Starfall — changelog
 
+## 1.9.51 — 2026-12-06
+The alarm that names a boss now fits the screen it is shouted on.
+- Before a boss arrives the arena puts up its name, `INCOMING`, and one line about what the fight does.
+  That line has always been shrunk to fit the window. **The name never was** — it was painted at a fixed
+  46 px, and in a real browser `THE ECLIPSE` is 304 px wide and `THE WARDEN` 276 px, while the glass can
+  be as narrow as 320 px. On a phone lying on its side, and on any narrow window, the name ran from edge
+  to edge and spent none of the air the sentence underneath it keeps.
+- The name also lands a third of the way down the window, which on a short window is *inside* the HUD’s
+  own block of score, best, clock and gun: a boss’s name written across the clock. It is now held below
+  the line the HUD keeps for that, and on a desktop window nothing moves at all.
+- Three new tests stage the Eclipse’s warning in a 320 px window and measure the painted word — the
+  margin it keeps, the clearance it holds from the HUD — and hold that at 1280x720 the name is still
+  exactly 46 px at exactly a third of the way down, so the narrow case was not bought with a smaller
+  headline everywhere.
+- One thing measured on the way and now written where the tests can read it: the headless canvas that
+  these fit tests measure with comes out about **7% under** what a real browser measures for the same
+  words. A fit that squeaks past in the tests with less than about a twentieth of slack can still
+  overflow in a window, so hairline fits are worth eyeballing.
+- 2,837 tests green; the reference run is **74,371** / level 56 / 3,892 kills — unchanged.
+
 ## 1.9.50 — 2026-12-06
 A panel too big for the window now loses its foot, not its head.
 - The hangar, the codex, the settings and the pause are all measured and shrunk as one picture to fit the
