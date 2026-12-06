@@ -125,7 +125,9 @@ function nextMoveFor(world, bullet, spec) {
 
   for (let i = 0; i < found; i++) {
     const other = withinReach[i];
-    if (other.hp <= 0 || alreadyThrough(bullet, other)) continue;
+    // `hp > 0` and not `hp <= 0`: this list is the broad phase's answer from before any of this
+    // step's damage, and a hull that is not a number passes both tests - see the one below.
+    if (!(other.hp > 0) || alreadyThrough(bullet, other)) continue;
     const dx = other.x - bullet.x;
     const dy = other.y - bullet.y;
     // The line's reach, plus the body's own width: a query radius always has to cover
@@ -242,9 +244,13 @@ export function updateBullets(world, dt) {
     for (let n = 0; n < found; n++) {
       const enemy = nearby[n];
       // Something killed earlier in this step is still filed in the grid, and it
-      // has already paid out its score, its shards and its split. Dead things
-      // are not shootable.
-      if (enemy.hp <= 0) continue;
+      // has already paid out its score, its shards and its split. Dead things are not shootable -
+      // and the test has to read `hp > 0` rather than `hp <= 0`, because a body whose hull went
+      // non-finite fails both comparisons, and a shot through it would take it out twice, which
+      // `removeEnemy` throws on deliberately. Session 221 found the hole by mutation: park one
+      // kind's speed at zero, a body turns up with a NaN hull, sails through `hp <= 0`, dies, and
+      // then dies again.
+      if (!(enemy.hp > 0)) continue;
       // A body this shot has already been through is not a target twice over.
       if (alreadyThrough(bullet, enemy)) continue;
 

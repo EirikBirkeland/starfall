@@ -159,8 +159,9 @@ function payOut(world, beam) {
   for (let i = 0; i < crossed.length; i++) {
     const enemy = crossed[i];
     // A beam that crossed one of these may have killed this one on the way out, and a
-    // body does not die twice.
-    if (enemy.hp <= 0) continue;
+    // body does not die twice. Written `hp > 0` and not `hp <= 0` for the reason game/bullets.js
+    // gives: a non-finite hull passes neither test, and this list was collected before the damage.
+    if (!(enemy.hp > 0)) continue;
     const across = (enemy.x - beam.x) * beam.dirY - (enemy.y - beam.y) * beam.dirX;
     const step = offTheAxis(beam, across);
     enemy.ix += step.x * spec.shove;

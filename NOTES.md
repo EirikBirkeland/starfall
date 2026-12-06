@@ -21450,3 +21450,56 @@ are not warnings at all - `sniper.lock.beam.time` 0.30 s is the beam itself, `da
 the committed lunge - which is the reason there is no new test here: a rule that lumped durations together would
 flag the beam for being short, and I have made the blunt-rule mistake once today. If someone later tunes a tell
 below about 0.4 s that would be the moment to write that taxonomy properly, with the categories named per kind.
+
+## Session 221 - flew every ship against every gun, and the mutation caught a crash instead
+
+Nothing in the suite had ever flown the hangar's matrix: every test picks the rig its own subject needs. So
+`test/every-ship-gun.test.mjs` boots once and flies all 5 ships x 5 guns the hangar offers - 25 flights, seed
+20261006, 30 s each, aware hand - checking each one scores, kills, and keeps its ship and its crowd's coordinates
+finite. Five tests, about ten seconds. Green, which is not the same as useful, so I did what session 219 started
+learning to do and *broke the game on purpose* to see whether the net had any teeth.
+
+**The mutation found a crash, not a coverage gap.** Parking one kind's speed at zero (drifter, `speed: 76` ->
+`0`) makes bodies turn up with a NaN hull - `hp = NaN / maxhp = NaN`, so it happened at construction, not through
+a damage path. And then the game throws: `that enemy is not in the crowd, so it cannot be killed twice`, from
+`removeEnemy` through `killEnemy` through `damageEnemy` through `updateBullets`. The shipped guard against exactly
+this exists - the bullet loop re-checks that a body from its stale grid list is still alive - but it was written
+`if (enemy.hp <= 0) continue;`, and **NaN fails `<= 0`**, so a NaN hull was waved through as alive, damaged, "died"
+(`NaN > 0` is false), and a second shot in the same step took it out again. `removeEnemy` treats a missing body as
+a bug rather than a no-op, which is the right call and turns this into a hard crash mid-run.
+
+Two things about that comparison are worth keeping. `hp <= 0` and `hp > 0` agree about every finite hull and
+disagree about everything else, and the codebase uses both spellings for the same question (a grep found twelve
+sites). And the window is *one step wide*: the grid is not rebuilt in the middle of `updateBullets`, so only a
+second shot in the same step can walk into a corpse. Writing `!(hp > 0)` reads a hull you cannot read as
+not-alive, which is the safe answer, and changes nothing for a body with a hull.
+
+**Fixed at the three gates that read a list taken before the damage.** `game/bullets.js` (the main hit loop *and*
+the pierce/ricochet target picker at `nextMoveFor`, which had the same filter over the same stale answer),
+`game/beams.js` (`crossed`, collected then cut) and `game/blast.js` (`victims`, same shape). The other nine sites
+read a fresh crowd list, where a splice cannot hand back a body twice, and were left alone. Proof that the change
+is behaviour-preserving: the reference run is unchanged, `74371` on seed 20261006, byte for byte.
+
+**The rule is a source rule, and here is the honest reason.** `test/live-body-filter.test.mjs` asserts those three
+files contain no `hp <= 0` outside comments. A behavioural test would be better and I could not build one: the
+window is one step wide inside one function, and the mutation that found the bug needed **four prior flights'
+unlocks** behind it - the crash appeared in the fifth flight of a shared boot, and the same flight in isolation
+never threw, because a shared boot carries unlocks forward and a fresh one does not. So the committed net is:
+the matrix flies the game (proven to bite by the same mutation), and the rule holds the filter form. Proven to
+bite: reverting any one of the three fails it. It earned its keep the day it was written - two of my own edits got
+thrown away by a `git checkout` I used to test the old guard, and the rule went red immediately.
+
+**What is *not* fixed, said plainly.** Where the NaN came from is unknown. `speed: 0` is not in any shipped row,
+and I never reproduced a NaN hull without one; `hull` cannot go NaN through `damageEnemy` or the mender, so the
+only candidate I found (`bosses.js:1679`, a split fragment's hull written after the fact) does not fit, because
+the dying body's `type` was `drifter` and a fragment's is its boss's id. If a NaN hull ever arrives on its own -
+a save edited by hand, a divide that one day loses a guard - the game now absorbs it instead of crashing on the
+shot after it. If a later session wants the root cause, the lead is that it is a *construction-time* NaN, so
+look in `makeEnemy`'s callers and in whatever can make `world.elapsed` non-finite, not in the damage paths.
+
+Suite: **2764 pass, 0 fail** (from 2758: five matrix flights plus the rule). `node tools/simulate.js --seed
+20261006` unchanged. Released as **1.9.45**, because the pulsar's tell fix of session 217 has been sitting
+unreleased for four sessions and it is the one change in the batch a player can actually see.
+
+Still owner-gated, unchanged by any of this: the closing-speed term and its whole-deck requote, the replay viewer
+watch-vs-prove choice, TRIBUTE's rhythm by keyboard, and the real-GPU plate.

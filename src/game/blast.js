@@ -75,8 +75,9 @@ export function blast(world, x, y, spec, byPlayer, from) {
   for (let i = 0; i < victims.length; i++) {
     const enemy = victims[i];
     // A blast set off by one of these deaths may have killed this one already. Dead
-    // things do not die twice, and one that does would pay out twice.
-    if (enemy.hp <= 0) continue;
+    // things do not die twice, and one that does would pay out twice. `hp > 0` rather than
+    // `hp <= 0`, for the reason game/bullets.js gives - `victims` was taken before the damage began.
+    if (!(enemy.hp > 0)) continue;
     damageEnemy(world, enemy, spec.damage, byPlayer);
   }
 

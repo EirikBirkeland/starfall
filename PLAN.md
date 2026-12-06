@@ -2280,6 +2280,23 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       alone; and keep in mind what it moved while it was at it - the weaver barely, the tank ninefold - because
       that is the shape of what a hand change does to a killer table.
 
+- [x] **Flown every ship against every gun, which is how the NaN hull was found.** 2026-12-06: `test/every-ship-gun.test.mjs`
+      flies the 5 ships x 5 guns the hangar offers (25 combinations, seed 20261006, 30 s each, aware hand) and checks
+      each one scores, kills, and keeps its ship and its crowd on the board. Nothing in the suite had flown the matrix:
+      every earlier test picked the rig it was about. Proven to bite by parking a kind's speed at zero, which makes
+      bodies turn up with a NaN hull - and that is a bug, not a fixture.
+
+- [x] **A body with a non-finite hull could be killed twice, and the game throws on that.** The bullet loop re-checks
+      that a body from its stale grid list is still alive with `hp <= 0`, and NaN fails that comparison, so a NaN body
+      was let through, died (`NaN > 0` is false), and a second shot in the same step killed it again - `removeEnemy`
+      throws deliberately, so that is a crash and not a miscount. `game/bullets.js` (both its filters), `game/beams.js`
+      and `game/blast.js` now ask `hp > 0`, which reads a hull that is not a number as not-alive and changes nothing
+      about a body with a hull: the reference run is unchanged at 74371 (seed 20261006, 2026-12-06). `test/live-body-filter.test.mjs`
+      is the rule, and it is a source rule because the window is a single step wide inside `updateBullets` and no
+      stable fixture could be built for it - the mutation that found it needed four prior flights' unlocks behind it.
+      Where the NaN came from is still unknown: no shipped row has a zero speed, and it was never reproduced without
+      one. What is fixed is the game's ability to survive one.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
