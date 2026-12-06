@@ -2234,6 +2234,13 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       arc's twenty, and remembering that fast-and-thin may be precisely the early pressure the game wants, in
       which case the fix is nothing at all.
 
+      One warning about the bill, reasoned rather than measured. The mark fix of session 217 was cheap because the
+      pulsar arrives at 9m20s, so the five-minute pricing window never contained one and no card quote moved. A
+      closing-speed term is the opposite case: the crowd dodge runs from the first second of every run, so a hand
+      with one in it would re-baseline **every** quote in `balance.js`, five-minute rows included - the whole
+      re-take, not a footnote. Do it once, deliberately, with the suite's expectations in mind (nothing stores the
+      reference line, session 217), or do not do it at all; a half-retaken deck is the one state worse than either.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
