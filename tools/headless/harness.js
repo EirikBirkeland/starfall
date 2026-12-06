@@ -1043,6 +1043,12 @@ export async function bootGame(options) {
     /** Whether a playhead holds the clock or the display does. */
     stepMode() { return game.stepMode(); },
     /**
+     * The game's own tape recorder (src/input/tape.js), which records what this visit is handed rather than
+     * what a tool decided to send - so a test can hold the browser's recorder to the same standard as the
+     * tools' own. `STARFALL.recorder` is the same object.
+     */
+    get recorder() { return game.recorder; },
+    /**
      * `'rounded'` when this stub rounds a pointer to whole pixels as a browser does, `'exact'` when it
      * passes whatever it was handed straight through (the default, and what every tool here has always
      * done). A tape says which one wrote it, and a reader can tell what it may claim.

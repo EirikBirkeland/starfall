@@ -8,7 +8,9 @@ sound is synthesised; no assets, no libraries, no build step. Verified working w
 harness (see "How to verify" below), not just by reading.
 
 **Working:**
-- rAF loop with delta-time clamped to 50 ms (a 5 s tab-away spike advances the sim by only 50 ms).
+- rAF loop with delta-time clamped to 100 ms (a 5 s tab-away spike advances the sim by only 100 ms).
+  Corrected 2026-07-09, session 236: this line said 50 ms for months and the table says `maxFrameDt: 0.1`;
+  a real page under software rendering produced frames of exactly 100 ms.
 - Player: velocity smoothing toward input direction, mouse aim, hold-to-fire with recoil kick,
   3 hull, 2.2 s blink invulnerability, hit shoves the surrounding crowd away.
 - Enemies: chaser / darter / tank (splits into 2 on death), soft mutual separation, edge spawning,
@@ -22212,3 +22214,48 @@ release.
 
 Next is the recorder itself, which is now just: stamp events with the frame they landed on, write down what each
 frame cost, and hand back the JSON. The rest of the pipeline already proves what it is given.
+
+## Session 236 - the game can record a person's own hands, and what it writes replays exactly
+
+Both prerequisites were paid (whole-pixel browser pointers, and tape version 2 carrying frame times), so the
+recorder went in: `src/input/tape.js`, hung on the world at `STARFALL.recorder`. `start()` from the title
+screen - nowhere else a replay could start from, because a tape's frame 0 has to be a fresh page's baseline
+frame, and `start` reloads the step clock to make it one - then the game's frame function tells the recorder
+every frame and what it cost, keys and mouse are stamped with the frame they landed on, `stop()` writes the
+tape, and `save()` puts `starfall-<seed>-<frames>f.json` on disk. It is a developer's door like `stepAt`, not
+a control a player can press by accident, and it says what it could see: `pointer: 'rounded'` when every
+coordinate was whole, plus warnings if a thumb or a gamepad was in play, because a tape that quietly left a
+hand out is a tape that lies.
+
+**Proof, in a real browser** (`.scratch/recorder-probe.mjs`, 2026-07-09). Real page, real key presses and a
+real mouse, on a real and dreadful software-rendered clock - frames of 0, 16.7, 33.3, 50, 66.7, 83.3 and 100 ms
+- 647 frames and 493 events of a person flailing, and the run died at 9.3 s:
+
+```
+tape: seed 20261006  647 frames  647 times  493 events  pointer rounded  first dt 0  slowest 100.00ms
+retime --stamp:  the run did not move: this clock carries the same steps as the one that recorded it
+replay --play:   checkpoints 10 of 10 agreed  /  identical: the tape is the run
+viewer:          {"frame":646,"checked":10,"matched":10,"divergence":null}  10/10 · nothing has diverged
+no page errors anywhere
+```
+
+So the same bytes written by a browser are now flown by all three readers - the headless replay, the stamping
+re-timer, and the viewer stepping them on the tape's own janky timings - and they agree. Headlessly,
+`test/tape-recorder.test.mjs` holds it: the format agrees with the readers' version, a recorded tape replays
+exactly, a sub-pixel aim is labelled `'exact'` while a whole-pixel one says `'rounded'`, a mid-run `start()` is
+refused (and leaves no recording half-running), and `save()` degrades to handing the text back where there is
+no browser. Suite **2807 pass** (2802 + 5), reference run unchanged at `74371`.
+
+**Two things worth remembering from the build.**
+
+- The harness hands events over as `fire(type, event)` - **the type is an argument, not a field of the event**.
+  My first pass read `event.type` and recorded nothing at all, silently, while every frame counted happily.
+  The handlers are now built per type from the listener, which is the only version true in both a browser and
+  the stub. The vacuous version of the replay test would have passed anyway, which is why the test now insists
+  the tape has events in it before it claims they replayed.
+- `sim.maxFrameDt` is **0.1 s, not 0.05**, and had been written as 50 ms in PLAN and in the top of this file for
+  many sessions. A real page produced frames of exactly 100 ms, which is what settled it; both documents now
+  say 100 ms and say why.
+
+Also learned the hard way: one of my own probe scripts "reverted" a file with `git checkout --` and threw away
+uncommitted work in it; the backup-copy habit is now part of how I do bite checks.

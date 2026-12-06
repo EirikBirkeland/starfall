@@ -50,6 +50,7 @@ import { renderFrame } from './render/renderer.js';
 import { choiceHit } from './render/cards.js';
 import { arrowCount, resetIndicators } from './render/indicators.js';
 import { initInput, readInput, consumeInput, mouse, thumb, pad, captureKeys, hasFinger, hasKeyboard, onPausePlate } from './input/index.js';
+import { createRecorder } from './input/tape.js';
 import { initAudio, openAudioDevice, wakeAudio, restoreAudio, nudgeLevel, toggleMuted, musicLevel, effectsLevel, isMuted, VOLUME } from './audio/engine.js';
 import { consumeCues, uiTick } from './audio/sfx.js';
 import { auditionMusic, updateMusic } from './audio/music.js';
@@ -62,6 +63,18 @@ import { initScreens, hideScreens, showGameOver, showVictory, revealWinHint, sho
 import { initChips, showChips, chipAt, showGiveUpChip, giveUpChipAt, showPanelChips, panelChipAt, settingRowAt, shipRowAt, perkRowAt } from './ui/chips.js';
 
 const clock = createClock(BALANCE.sim.step, BALANCE.sim.maxFrameDt);
+
+/**
+ * The developer's tape recorder, and the one thing the game does for it: it counts the frames and writes down
+ * what each one cost, which is the only timing a browser knows (input/tape.js). Nothing in the game's own
+ * controls touches it - `STARFALL.recorder` is the door, and it only works from the title screen.
+ */
+const recorder = createRecorder({
+  world: world,
+  stats: function () { return window.STARFALL.stats(); },
+  window: window,
+  started: function () { clock.reset(); },
+});
 
 /**
  * Whether something other than the display owns the clock.
@@ -1369,6 +1382,9 @@ function frame(now) {
   // The simulation is stepped in whole fixed steps; whatever the clock still
   // owes is the moment in between them this frame is drawn at.
   const tick = clock.frame(now);
+  // A recording in progress counts this frame first, because every event the browser hands over next is
+  // stamped as having arrived on it (input/tape.js).
+  recorder.frame(tick.dt);
   const input = readInput();
   // The controls speak in pixels on the glass and the simulation speaks in arena
   // coordinates, so the aim goes through the camera on its way in - unless a hand is pointing the
@@ -1673,6 +1689,13 @@ window.STARFALL = {
   },
   /** Whether a playhead holds the clock (`stepAt`) or the display does (the normal state of a page). */
   stepMode: function () { return scripted; },
+  /**
+   * Record this visit's hands - a person's keys and mouse, with the frame each landed on and what every frame
+   * cost - and write them out as a tape the headless tools can fly (`input/tape.js`). `start` from the title
+   * screen, `stop` whenever the recording is worth having, `save` to put the file on disk. A developer's door,
+   * like `stepAt`: nothing here is a control a player can press by accident.
+   */
+  recorder: recorder,
   /**
    * Put the camera back on the ship with no lean left over. Same reasoning as
    * resetClock above: a new run is played on a view that has not been looking

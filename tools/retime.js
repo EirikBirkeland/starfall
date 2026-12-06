@@ -3,7 +3,13 @@
 //
 //   node tools/retime.js --play .scratch/t60.json                      one line per pace
 //   node tools/retime.js --play .scratch/t60.json --pace jitter --write .scratch/t60j.json
-//   node tools/retime.js --play .scratch/t60.json --pace stall --by 400 --every 240
+//   node tools/retime.js --play .scratch/t60.json --pace stall --stall 400 --every 240
+//   node tools/retime.js --play browser.json --stamp --write browser.stamped.json
+//
+// `--stamp` is the other job: replay a tape on the clock it already carries and write the checkpoints that
+// run produced back into it. A browser cannot compute a checkpoint - the digest lives in the tools - so a
+// recording made in a page arrives with none, and stamping is what turns it into something every reader can be
+// held to (`tools/replay.js --play`, and the viewer).
 //
 // Why this is a question at all: a simulation that only ever advances in whole fixed steps cannot see the
 // difference between a 60 Hz display and a 144 Hz one - except through the one thing a display does decide,
@@ -29,7 +35,7 @@ import { STATE } from '../src/game/state.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-const DEFAULTS = { play: null, pace: null, by: 3, stall: 250, every: 60, write: null };
+const DEFAULTS = { play: null, pace: null, by: 3, stall: 250, every: 60, write: null, stamp: false };
 
 function readArgs(argv) {
   const opts = Object.assign({}, DEFAULTS);
@@ -42,10 +48,19 @@ function readArgs(argv) {
     else if (arg === '--stall') opts.stall = parseFloat(next());
     else if (arg === '--every') opts.every = parseInt(next(), 10);
     else if (arg === '--write') opts.write = next();
+    else if (arg === '--stamp') opts.stamp = true;
     else { console.error('unknown option: ' + arg); process.exit(2); }
   }
   if (!opts.play) { console.error('ask for --play <tape>'); process.exit(2); }
-  if (opts.pace !== null && PACES.indexOf(opts.pace) < 0) {
+  if (opts.stamp) {
+    // Stamping is its own job, not a pace: the tape is replayed on the clock it already carries, and the
+    // checkpoints that run writes are put back into it, which is what makes a browser's recording - which
+    // cannot compute a digest, because the digest lives in the tools - something every reader can be held to.
+    if (opts.pace !== null) { console.error('--stamp replays the tape on its own clock; do not give it a --pace'); process.exit(2); }
+    if (!opts.write) { console.error('--stamp wants --write <file>'); process.exit(2); }
+    opts.pace = 'own';
+  }
+  if (opts.pace !== null && opts.pace !== 'own' && PACES.indexOf(opts.pace) < 0) {
     console.error('--pace wants one of: ' + PACES.join(', '));
     process.exit(2);
   }
@@ -75,7 +90,9 @@ const game = await bootGame({ root: ROOT, seed: tape.seed, dpr: 1, pointerRound:
 
 /** Replay the tape's hands on one named pace, and take a checkpoint every `every` frames as it goes. */
 async function replay(pace) {
-  const times = pacingFor(pace, tape.frames, tape.frameMs, opts);
+  const times = pace === 'own'
+    ? (Array.isArray(tape.times) ? tape.times.slice() : pacingFor('smooth', tape.frames, tape.frameMs, opts))
+    : pacingFor(pace, tape.frames, tape.frameMs, opts);
   const checks = [];
   await game.resetToTitle(tape.seed);
   const out = playTape(game, tape, {
@@ -111,8 +128,11 @@ if (opts.pace === null) {
 
 const run = await replay(opts.pace);
 const s = spread(run.times);
-console.log('replayed on a ' + opts.pace + ' clock: ' + s.least.toFixed(2) + '..' + s.most.toFixed(2)
-  + ' ms a frame, ' + s.mean.toFixed(2) + ' mean');
+console.log(opts.pace === 'own'
+  ? 'replayed on the clock the tape carries: ' + s.least.toFixed(2) + '..' + s.most.toFixed(2)
+    + ' ms a frame, ' + s.mean.toFixed(2) + ' mean'
+  : 'replayed on a ' + opts.pace + ' clock: ' + s.least.toFixed(2) + '..' + s.most.toFixed(2)
+    + ' ms a frame, ' + s.mean.toFixed(2) + ' mean');
 console.log('  ' + ending(run.out, run.state) + '  (' + (run.out.end.score >= tape.end.score ? '+' : '')
   + (run.out.end.score - tape.end.score) + ' score, ' + (run.out.end.kills - tape.end.kills)
   + ' kills) against the recording');

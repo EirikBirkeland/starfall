@@ -2531,9 +2531,12 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
 
       **The one thing measured about it (session 210, walking the real page under Chromium):** a browser
       does not step this game at a fixed rate - the frame handler is handed the real elapsed time, clamped
-      at 50 ms - while every headless tool steps at exactly 16.7 ms. So a tape recorded in a browser will
+      at 100 ms (`sim.maxFrameDt` is `0.1`; several notes here had been saying 50 ms, and session 236 read the
+      table) - while every headless tool steps at exactly 16.7 ms. So a tape recorded in a browser will
       *not* replay byte-identically here, and it is not a bug in either: the same hands met a different
-      clock. It means the viewer has to choose, and the choice is the design:
+      clock. That was the truth of a version 1 tape, which could only say which frame a press landed on; a
+      version 2 tape carries what each frame cost and does replay exactly, which is what session 236 turned
+      out and then used. It means the viewer has to choose, and the choice is the design:
       **watch** (dispatch the tape's events into a live, real-clock run - what a player expects, approximate
       by nature, nothing to prove) or **prove** (step the sim in lockstep from the tape at a fixed step,
       which is what `tools/replay.js` already does and what a scrubber needs to be able to go backwards).
@@ -2583,7 +2586,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       its tapes from disk (`?tape=`, a file picker, or drag-and-drop) rather than carrying one, because a
       60-second tape is 344 KB and every release folder would end up holding it.
 
-- [ ] **Record a run's hands in the browser, and save them out.** The viewer plays tapes the tools write; nothing
+- [x] **Record a run's hands in the browser, and save them out.** The viewer plays tapes the tools write; nothing
       writes one while a person plays. The recorder is the harness's `fire` seam moved into `main.js`: stamp
       every key and pointer event with the frame it landed on, hand back the JSON, and let a browser-saved run
       be flown against the bot's on the same seed - which is the raw material this whole line of work wanted.
@@ -2593,6 +2596,24 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       spend them - a jittered tape stepped through the viewer in Chromium matched all 60 of its checkpoints -
       so the recorder has only to write down what each of its frames cost the display and it will be exact on
       both sides without anyone asking a browser to be a fixed-step machine.
+
+      **Built** (session 236): `src/input/tape.js`, hung on the game at `STARFALL.recorder` - `start` from the
+      title screen (nowhere else a replay could start from), a frame count and a per-frame cost written by the
+      game's own frame function, keys and mouse stamped with the frame they landed on, `stop`, and `save` to put
+      the JSON on disk as `starfall-<seed>-<frames>f.json`. It is a developer's door, like `stepAt`: no control
+      a player can press by accident, and the tape says which hands it saw - `pointer: 'rounded'` when every
+      coordinate was whole, and a warning when a thumb or a gamepad was in play, because a tape that quietly
+      left a hand out would be a tape that lies. It writes no checkpoints (a browser does not carry the digest);
+      `tools/retime.js --stamp` replays the tape on its own clock and puts them in.
+
+      Measured in a real browser (2026-07-09, `.scratch/recorder-probe.mjs`): a real page on a real - badly
+      software-rendered - clock, frames from 0 to the clamped 100 ms (`sim.maxFrameDt` is `0.1`, not the 50 ms
+      this file has said before), 647 frames and 493 events of a person's keys and mouse, dying at 9.3 s;
+      `save()` wrote the file; **`tools/replay.js --play` on the stamped tape said 10 of 10 checkpoints agreed,
+      "identical: the tape is the run", and the viewer page stepped the same tape to its last frame with
+      10/10 agreed and nothing diverged.** Held headlessly by `test/tape-recorder.test.mjs` (5 tests: the format
+      agrees with the readers', a recorded tape replays exactly, sub-pixel aims are labelled as such, a mid-run
+      `start` is refused, and `save` degrades to handing the text back where there is no browser).
 
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
