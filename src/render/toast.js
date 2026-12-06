@@ -18,7 +18,7 @@
 
 import { PALETTE, withAlpha } from '../core/palette.js';
 import { fitOneLine } from './fit.js';
-import { haloText, RAIL_BOTTOM } from './hud.js';
+import { haloText, RAIL_BOTTOM, bossWarningBand } from './hud.js';
 import { roundRect } from './shapes.js';
 import { view } from './canvas.js';
 import { tutorialLayout } from './tutorial.js';
@@ -100,6 +100,7 @@ export function toastLayout() {
   const wide = Math.min(PLATE.wide, view.W - PLATE.edge * 2);
   const x = (view.W - wide) / 2;
   const floor = view.H - RAIL_BOTTOM;
+  const alarm = bossWarningBand(view.H);
   // A thumb's tutorial plate lives at the top (render/tutorial.js): the bottom is the stick's and
   // the buttons'. An award must not land on the sentence teaching the hand, so a stack starts under
   // that plate when there is one. A keyboard's hint is at the bottom and changes nothing here.
@@ -107,17 +108,25 @@ export function toastLayout() {
   const top = hint !== null && hint.y < PLATE.top + PLATE.tall
     ? hint.y + hint.h + PLATE.gap + PLATE.drop : PLATE.top;
   const out = [];
+  let at = top;
   for (let i = 0; i < plates.length; i++) {
     const plate = plates[i];
     const age = plate.age;
     const arrived = age < PLATE.arrive ? age / PLATE.arrive : 1;
     const left = PLATE.hold + PLATE.fade - age;
     const away = left < PLATE.fade ? left / PLATE.fade : 1;
+    // The alarm outranks an award. A plate that would lie across the band the boss warning writes in
+    // steps past it, the same way the stack already steps past the thumb's tutorial plate: moving an
+    // award is better than hiding one, because an award is worth reading the moment it lands.
+    if (alarm !== null && at < alarm.bottom && alarm.top < at + PLATE.tall) {
+      at = alarm.bottom + PLATE.gap;
+    }
     // Decided where the plate comes to rest, not where it is mid-fall, so that a plate is not put up
     // only to be taken away again a tenth of a second later.
-    const rest = top + i * (PLATE.tall + PLATE.gap);
+    const rest = at;
     if (rest + PLATE.tall > floor) break;
     const y = rest - PLATE.drop * (1 - arrived);
+    at = rest + PLATE.tall + PLATE.gap;
     out.push({
       name: plate.name,
       says: plate.says,

@@ -3797,3 +3797,32 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       for those seconds. That is a judgement about what a player must read *now* - my vote is alarm, then
       tutorial, then awards, since awards are the only one of the three the ending card repeats - and the
       geometry is written here so the next session can spend its time on the decision and not the measuring.
+
+- [x] **The alarm outranks the award.** Yesterday's entry left a decision rather than a patch: in a 320 px
+      window there is no room for the boss warning's band (118..200), the thumb tutorial's `W A S D TO FLY`
+      (~195..215) and an award plate (104..156) at once, and on a phone at the five-minute mark the Warden's
+      name was being painted *behind* the `FIVE MINUTES` plate - not a corner of it, the middle of it, for
+      the whole 3.1 s a plate holds. Awards bunch on the boss schedule on purpose (`FIVE MINUTES` at 300 s
+      and the Warden at 300 s), so that is not a contrived collision; it happens every run.
+
+      **The order is: alarm, then the tutorial, then awards.** The alarm is the one mark on the glass that
+      says "in a moment, move" - missing it costs a hull, and a reward you read three seconds late costs
+      nothing. The tutorial is next because it is teaching a hand that has not learned the game yet, and it
+      already gets the awards to step aside for it. The awards are last because they are the only one of the
+      three that is written down again somewhere else: `game/awards.js` banks each one the instant it is
+      earned and the ending card lists the whole set, so an award that misses its second on the glass is
+      deferred, not lost.
+
+      `render/hud.js` now says where the alarm writes (`bossWarningBand`, exported, spoken with the name at
+      its full size so it is the tallest the band ever gets) and `render/toast.js` steps its stack past that
+      band the same way it already steps past the thumb's tutorial plate. Stepping, not hiding: the plate
+      that would have lain across `THE WARDEN` goes below it, and on a desktop window - where there is room
+      above and below the alarm together - all four awards still show, which is asserted, not assumed. The
+      two new tests stage a real warning and measure where the plates actually come to rest against the band
+      the painter uses, at 320 px and at 1280x720; both bite when the step is removed and when the band is
+      inflated. Suite **2842 pass** (2839 + the release-notes case v1.9.52 earns + the 2 new), reference run unchanged, released as **v1.9.53**.
+
+      Still crowded at 320 px and accepted for now: the plate that steps past the alarm can land on the
+      keyboard hint, because a 320 px window is full of things that each need a band of their own. The order
+      above is what makes that survivable - the alarm reads, the hint reads, and the award is on the ending
+      card either way.

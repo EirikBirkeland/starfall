@@ -29,6 +29,8 @@ import path from 'node:path';
 
 import { bootGame } from '../tools/headless/harness.js';
 import { BALANCE } from '../src/game/balance.js';
+import { bossWarningBand } from '../src/render/hud.js';
+import { advanceToasts, clearToasts, pushAwardToast, toastLayout } from '../src/render/toast.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const WARN_MARGIN = 28;    // px render/hud.js keeps clear at either edge
@@ -95,4 +97,47 @@ test('and a window with room sees exactly the name it always saw', () => {
   assert.equal(word.size, 46, 'no shrink where there is room for 46 px');
   assert.ok(Math.abs(word.y - 720 * 0.34) < 1,
     'and it sits where it always sat, a share of the way down the glass: ' + word.y.toFixed(1));
+});
+
+test('an award steps past the alarm instead of lying across it', () => {
+  // The alarm is the one mark on the glass that says "in a moment, move", and awards bunch on the boss
+  // schedule - `FIVE MINUTES` at 300 s, the Warden at 300 s - so the two really do arrive together. The
+  // stack's answer is to step past the band, the same way it already steps past the thumb's tutorial
+  // plate: moving an award beats hiding one. Decided 7 Dec 2026, as the priority order alarm > tutorial
+  // > awards; the geometry that made it necessary is written up in PLAN.
+  stage(0, 320, 320);
+  const band = bossWarningBand(320);
+  assert.ok(band !== null, 'a warning is up, so there is a band to keep clear of');
+  clearToasts();
+  pushAwardToast({ name: 'FIVE MINUTES', says: 'survive five minutes', dust: 30 });
+  pushAwardToast({ name: 'QUARTER HOUR', says: 'survive fifteen minutes', dust: 120 });
+  advanceToasts(0.4);
+  const stack = toastLayout();
+  assert.ok(stack.length >= 1, 'the alarm does not swallow the awards; it moves them');
+  for (const plate of stack) {
+    assert.ok(plate.y + plate.h <= band.top || plate.y >= band.bottom,
+      `"${plate.name}" rests at ${plate.y.toFixed(0)}..${(plate.y + plate.h).toFixed(0)} across the`
+      + ` alarm's band at ${band.top.toFixed(0)}..${band.bottom.toFixed(0)}`);
+  }
+  clearToasts();
+});
+
+test('a desktop window with an alarm up still shows all four awards, clear of the band', () => {
+  stage(0, 1280, 720);
+  const band = bossWarningBand(720);
+  clearToasts();
+  for (const award of ['FIVE MINUTES', 'QUARTER HOUR', 'BUILT DIFFERENT', 'OLD HAND']) {
+    pushAwardToast({ name: award, says: 'for the sake of the test', dust: 30 });
+  }
+  advanceToasts(0.4);
+  const stack = toastLayout();
+  assert.equal(stack.length, 4, 'there is room for the whole stack, above and below the alarm together');
+  for (const plate of stack) {
+    assert.ok(plate.y + plate.h <= band.top || plate.y >= band.bottom,
+      `"${plate.name}" rests at ${plate.y.toFixed(0)}..${(plate.y + plate.h).toFixed(0)} across the`
+      + ` alarm's band at ${band.top.toFixed(0)}..${band.bottom.toFixed(0)}`);
+  }
+  clearToasts();
+  field.boss = null;
+  assert.equal(bossWarningBand(720), null, 'and with no warning up, there is no band to keep clear of');
 });

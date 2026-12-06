@@ -393,6 +393,9 @@ const WARN_MARGIN = 28;       // px of window kept clear at each edge for that l
 const warnLineFont = (size) => '600 ' + Math.round(size) + 'px "Segoe UI", system-ui, sans-serif';
 const WARN_AT = 0.34;         // where down the window the name lands, as a share of its height
 const CAP_OF_SIZE = 0.72;     // how much of a font size a capital letter stands up
+const WARN_MARK_AT = 24;      // px under the name's baseline that `INCOMING` sits
+const WARN_LINE_AT = 46;      // ...and the sentence that says what the fight does
+const WARN_BELOW = 5;         // px of descender below that sentence's baseline
 const WARN_PULSE = 9;         // rad/s of anxious pulse on the warning
 
 /** Where the boss bar goes. Exported so a test and the frame never disagree (see buildRailLayout). */
@@ -483,6 +486,23 @@ function drawBossBar(ctx, W, boss) {
  * only words the arena ever spends on a boss, and the only moment a player is told anything before it
  * starts: the Eclipse drags, which is the one thing about it you cannot read off a shape.
  */
+/**
+ * The band of glass a running boss warning writes in, in window pixels - or null when there is no
+ * warning up. Exported because the award plates get out of its way (render/toast.js): the alarm is
+ * the one mark on the glass that says "in a moment, move", and a plate laid over it hides the reason
+ * to move. Awards come in bunches at the times on the boss schedule - `FIVE MINUTES` at 300 s and
+ * the Warden at 300 s - so the two really do arrive in the same second.
+ *
+ * Spoken with the name at its full size rather than the size it got fitted to, which is the tallest
+ * the band ever gets: whatever keeps out of this keeps out of whatever the alarm actually draws.
+ */
+export function bossWarningBand(H) {
+  const boss = world.boss;
+  if (boss === null || bossWarning(boss) <= 0) return null;
+  const y = Math.max(H * WARN_AT, VACUUM_AT + WARN_NAME * CAP_OF_SIZE);
+  return { top: y - WARN_NAME * CAP_OF_SIZE, bottom: y + WARN_LINE_AT + WARN_BELOW };
+}
+
 function drawBossWarning(ctx, W, boss) {
   const pulse = 0.6 + 0.4 * Math.sin(world.time * WARN_PULSE);
   ctx.textAlign = 'center';
@@ -506,7 +526,7 @@ function drawBossWarning(ctx, W, boss) {
   haloText(ctx, name.text, W / 2, y, withAlpha(PALETTE.bossWarn, pulse),
     withAlpha(PALETTE.bossBar, 0.5));
   ctx.font = WARN_MARK;
-  haloText(ctx, 'INCOMING', W / 2, y + 24, withAlpha(PALETTE.bossWarn, pulse * 0.8),
+  haloText(ctx, 'INCOMING', W / 2, y + WARN_MARK_AT, withAlpha(PALETTE.bossWarn, pulse * 0.8),
     withAlpha(PALETTE.bossBar, 0.4));
   // Quieter than the alarm above it on purpose: the name and the pulse are the warning, and this is
   // only the sentence you get to read while you still have time to read it. It is fitted to the
@@ -516,7 +536,7 @@ function drawBossWarning(ctx, W, boss) {
     widest: W - WARN_MARGIN * 2, size: WARN_LINE, minSize: WARN_LINE_FLOOR,
     fontFor: warnLineFont,
   });
-  haloText(ctx, line.text, W / 2, y + 46, withAlpha(PALETTE.uiText, pulse * 0.75),
+  haloText(ctx, line.text, W / 2, y + WARN_LINE_AT, withAlpha(PALETTE.uiText, pulse * 0.75),
     withAlpha(PALETTE.bossBar, 0.4));
   ctx.textAlign = 'left';
 }
