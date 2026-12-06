@@ -22580,3 +22580,40 @@ shelf test green).
 **Next in this vein**: at 320x320 the award plates and `W A S D TO FLY` sit across the boss warning - all
 three want the same band of a very short window (seen today while staging). And the stub's 7% stinginess
 above, if the model should be recalibrated rather than documented.
+
+## Session 244 - an award stack that ran off the bottom of a short window
+
+Took the first of the two items yesterday's notes left. The award plates already refuse a fifth plate ("a
+pile is unreadable by the time the second one lands"), which is why it took four sessions of small-window
+work to ask the obvious question: how tall is the *window*? Four plates start at 104 and end at **336**, and
+320 is both the frame's floor and a phone on its side - so the fourth plate's "why" line was painted below
+the page, and a 320 px plate in a 320 px window was flush with both edges, which reads as a band across the
+glass and not as a plate. It matters at the worst moment: awards bunch at the times on the boss schedule
+(`FIVE MINUTES` at 300 s and the Warden at 300 s), so the cut plate and the alarm go up in the same second.
+
+`toastLayout` now bounds the stack twice: an edge margin each side, and a rest position above `RAIL_BOTTOM`
+- the room `render/hud.js` already reserves for the XP bar, which I exported rather than copying the number,
+so "the bottom of the glass is spoken for" is said once. The bound uses where a plate *comes to rest*, not
+where it is mid-fall, or a plate would appear and then be snatched away mid-arrival. Not showing a plate is
+not losing an award - `game/awards.js` banks it the instant it is earned and the ending card repeats the
+whole list - which is the same argument the module already made about the fifth plate, so the rule is in the
+file's own grain rather than bolted on.
+
+One thing I decided *not* to do, and wrote up instead of leaving as a shrug: at 320x320 the alarm band
+(118..200), the thumb tutorial `W A S D TO FLY` (~195..215) and a plate (104..156) genuinely do not all fit,
+so on a phone at the five-minute mark the Warden's name is behind the `FIVE MINUTES` plate. Pushing the
+plates below the alarm only moves the collision onto the tutorial. The fix is a priority order - mine would
+be alarm, then tutorial, then awards, because awards are the only one of the three the ending card repeats -
+and that is a call about what a player has to read *now*, which is the kind of thing I should decide and
+write down rather than quietly encode on the same commit as a geometry fix. The numbers are in PLAN so the
+next session spends its time on the decision.
+
+Kept the other lesson from yesterday too: ran `tools/release.sh` with its output to a file instead of piping
+into `tail`, and it passed cleanly (exit 0) - so if it ever fails again there is something to read.
+
+Suite **2839 pass**, reference byte-identical at `74371`, released **v1.9.52** (shelf test green, 161
+releases).
+
+**Still open**: the priority call above; and the headless `measureText` running ~7% under a real browser
+(yesterday's finding), which wants its own session because recalibrating it will make some existing fit test
+start failing on purpose, and each of those is worth reading rather than re-tuning around.
