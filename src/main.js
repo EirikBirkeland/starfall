@@ -64,6 +64,20 @@ import { initChips, showChips, chipAt, showGiveUpChip, giveUpChipAt, showPanelCh
 const clock = createClock(BALANCE.sim.step, BALANCE.sim.maxFrameDt);
 
 /**
+ * Whether something other than the display owns the clock.
+ *
+ * A viewer, a tool, or a test that wants frame 4,000 rather than frame 4,001 cannot wait for rAF to arrive:
+ * a browser hands this game the real elapsed time (clamped at 50 ms), so its frames are not a fixed step and
+ * nothing recorded under one replays byte for byte under another (PLAN, the tape-viewer item). `stepAt` below
+ * is the door that lets a caller say *this* is the next frame's timestamp, at whatever rate it likes, and the
+ * simulation cannot tell the difference - it only ever sees whole fixed steps owed to it, which is the whole
+ * design of core/clock.js. While that flag is up the game stops scheduling its own frames, and the one already
+ * queued is dropped rather than run, because a frame the display asked for before the playhead took over is
+ * not a frame the playhead owes.
+ */
+let scripted = false;
+
+/**
  * The readouts the debug hook and the developer's panel report: how fast the frames are arriving,
  * where between the last step and the next one the frame just drawn sat, and what the frame spent
  * stepping and painting. One object, written in place every frame, because "no allocation inside the
@@ -1457,7 +1471,13 @@ function frame(now) {
   perf.drawMs = performance.now() - drawStart;
   noteFrame(perf);
 
-  requestAnimationFrame(frame);
+  if (!scripted) requestAnimationFrame(liveFrame);
+}
+
+/** The display's own frame, dropped if a playhead has taken the clock in hand (see `scripted`). */
+function liveFrame(now) {
+  if (scripted) return;
+  frame(now);
 }
 
 /**
@@ -1610,7 +1630,7 @@ function boot() {
   // alt-tabbed away comes back to the arena they left and not to its wreck.
   window.addEventListener('blur', loseFocus);
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame(liveFrame);
 }
 
 boot();
@@ -1632,6 +1652,27 @@ window.STARFALL = {
    * else in the step cycle and the seed no longer replays it.
    */
   resetClock: function () { clock.reset(); },
+  /**
+   * Take the clock in hand and paint exactly one frame at `ms`, a timestamp the caller chose.
+   *
+   * This is the door a tape viewer needs and the game has no reason to want: a browser's own frames arrive on
+   * the display's clock, so nothing recorded while watching a run can be stepped again one frame at a time.
+   * Handed a timestamp, the game does what it would have done with one from rAF - whole fixed steps, and an
+   * `alpha` between the last and the next (core/clock.js) - and stops scheduling frames of its own until
+   * `stepLive` gives the clock back. A step *backwards* is not a rewind: the elapsed time is clamped at none,
+   * so a frame that owes nothing steps nothing, and a viewer that scrubs left restarts and steps forward
+   * (which is what tools/replay.js already does headlessly).
+   */
+  stepAt: function (ms) { scripted = true; frame(ms); },
+  /** Hand the clock back to the display, which starts as a first frame again (see `resetClock`). */
+  stepLive: function () {
+    if (!scripted) return;
+    scripted = false;
+    clock.reset();
+    requestAnimationFrame(liveFrame);
+  },
+  /** Whether a playhead holds the clock (`stepAt`) or the display does (the normal state of a page). */
+  stepMode: function () { return scripted; },
   /**
    * Put the camera back on the ship with no lean left over. Same reasoning as
    * resetClock above: a new run is played on a view that has not been looking

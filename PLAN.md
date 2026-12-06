@@ -2522,6 +2522,17 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       today, and that is the first thing this item actually costs. Recorded headless tapes are exact either
       way, so the viewer can be built and checked against those before any browser-side recorder exists.
 
+      **The fixed-step door is in** (session 233): `STARFALL.stepAt(ms)` hands the page one frame at a timestamp
+      the caller chose, and the game stops scheduling frames of its own - the one the display had already queued
+      is dropped, not run - until `stepLive` gives the clock back, with `stepMode` saying who holds it. The
+      harness forwards all three plus `resetClock`, since a playhead laying down its own timestamps needs the
+      same baseline a fresh page gets. Measured in a real browser: with a playhead in hand, 500 ms of wall clock
+      moved the world `0.000 ms`; sixty frames at 20 ms a frame moved it 1.18 s; and a stepped frame paints for
+      real (ship, bodies, HUD reading TIME 1s). Measured headless in `test/step-door.test.mjs`: the same 120
+      frames, timed by a caller instead of a display, leave a byte-identical world - so what a viewer steps is
+      what the player saw, and backwards is restart-and-step-forward, which `tools/replay.js` already does.
+      What is left of this item is the viewer page, and the watch/prove choice above.
+
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
       worth more than the decision: **the ceiling is a property of how fast a hand kills, not of the

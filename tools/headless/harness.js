@@ -1014,6 +1014,23 @@ export async function bootGame(options) {
     /** Which animation frame this visit is on, from the boot or the last reset. */
     get frame() { return frames; },
     /**
+     * Hand the page one frame at a timestamp of the caller's choosing (main.js `STARFALL.stepAt`), which is
+     * what a playhead needs: the sim sees whole fixed steps either way, so a viewer can be stepped one frame
+     * at a time instead of waiting for a display that arrives when it likes. While a playhead holds the clock
+     * the frames the display queued are dropped, so `step` below does nothing to the world until `stepLive`.
+     */
+    stepAt(ms) { return game.stepAt(ms); },
+    /**
+     * Reload the step clock so a playhead can start a timeline of its own timestamps. A page's first frame is
+     * a baseline that steps nothing (core/clock.js), and a caller laying down `0, 16.7, 33.4, ...` after the
+     * display last said `4210.3` would have every one of those clamped to no time until it caught up.
+     */
+    resetClock() { return game.resetClock(); },
+    /** Give the clock back to the display, and start again as a first frame (main.js `STARFALL.stepLive`). */
+    stepLive() { return game.stepLive(); },
+    /** Whether a playhead holds the clock or the display does. */
+    stepMode() { return game.stepMode(); },
+    /**
      * Begin writing an input tape: every event handed to `fire` from here gets put in it with the
      * frame it arrived on. tools/headless/record.js owns what a tape means.
      */

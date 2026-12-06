@@ -22027,3 +22027,62 @@ in a player's browser.
 Suite: **2791 pass, 0 fail** (+6). No shipped code touched, so the five pending hardenings are unchanged and
 nothing is owed a release. Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer
 watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
+
+## Session 233 - the fixed-step door: a caller can hand the page its next frame
+
+PLAN had four items open, and three of them are owner decisions or a balance change. The fourth - the tape
+viewer - names its own first cost inside itself: "it needs a fixed-step door in `main.js`, which the game does
+not have today, and that is the first thing this item actually costs". That is a thing that can be built without
+anyone deciding anything, and it is the thing that makes the watch/prove choice cheaper whenever it gets made,
+so I built the door.
+
+**What a door had to be.** The clock was already a seam: `core/clock.js` turns a frame's real time into whole
+fixed steps plus an `alpha`, and it has a `reset()` precisely because "where a run starts inside the step cycle
+decides when each frame's input lands". What was missing was the ability to say *this* is the next frame's
+timestamp, and to stop the page asking for its own. So three functions on the debug hook, and one flag:
+
+- `STARFALL.stepAt(ms)` sets `scripted`, runs one frame with that timestamp, and paints it.
+- `frame`'s tail is now `if (!scripted) requestAnimationFrame(liveFrame)`, and `liveFrame` returns early if a
+  playhead holds the clock - so the frame the display had already queued when the playhead took over is
+  **dropped, not run**. A frame the display asked for before the playhead existed is not a frame the playhead
+  owes. That also means no `cancelAnimationFrame`, which the headless stub does not implement.
+- `STARFALL.stepLive()` hands it back, reloading the clock so the next live frame is a first frame, and
+  `stepMode()` says who holds it.
+
+The harness forwards `stepAt`, `stepLive`, `stepMode`, and `resetClock`, and the flag is one boolean with no
+effect on a page that never calls it - a player's frames still come from rAF and the game's own scheduling.
+
+**Measured, in the browser the door is for** (`python3 -m http.server 8090` under `/work`, real Chromium,
+`.scratch/door-browser.mjs`, 2026-07-09):
+
+```
+live page advanced 508.3 ms in 500 ms of wall clock
+playhead in hand: stepMode true, elapsed 0.7917
+after the playhead took over, 500 ms of wall clock moved the world 0.000 ms   <- must be 0
+60 playhead frames at 20 ms: elapsed 1.9667 s, kills 0, stepMode true
+after stepLive: stepMode false, and 400 ms of wall clock moved the world 391.7 ms
+no page errors
+```
+
+and the frame a stepped playhead leaves is a real frame - I looked at it: ship centred, three hull arrows, five
+bodies at the edge, HUD reading TIME 1s. A viewer has something to draw.
+
+**Measured, headless** (`test/step-door.test.mjs`, four tests): the same 120 frames timed by a caller instead of
+by a display leave a **byte-identical** world - state, elapsed, score, and the ship's position to six decimals -
+which is the property the whole item rests on. Plus: a display frame that arrives while a playhead holds the
+clock does nothing at all; the world only ever moves in whole fixed steps whoever is timing it; and a timestamp
+that goes backwards stands still rather than winding the run back, so scrubbing left is restart-and-step-forward
+- what `tools/replay.js` already does headlessly, and what a viewer's left arrow will have to do too.
+
+**Three timings that bit before the tests passed**, all of them my test's bookkeeping and not the door, and all
+three worth writing down because a viewer will meet them again: a playhead laying down `0, 16.7, 33.4...` after
+the display last said `4210.3` has every one of those clamped to no time until it catches up, so a new timeline
+starts with `resetClock` (same reason the harness reloads the clock between runs on one boot); a playhead's
+first frame is a baseline that steps nothing, so 120 timed frames take 121 calls; and `stepLive`'s first frame
+is a baseline too, so a test that wants to see the display driving again has to step twice.
+
+Reference run unchanged at `74371`, suite **2795 pass** (2791 + 4), no weight moved and no card re-priced, so
+no release: a door nobody in the game walks is invisible to a player. PLAN's viewer item stays unchecked - the
+page is still to be built and the watch/prove choice is still the owner's - but the cost it named is paid, and
+`prove` is now possible in a browser and not only headlessly, which is the half of that decision I would have
+needed to know before making it.
