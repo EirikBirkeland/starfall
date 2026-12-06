@@ -21397,3 +21397,45 @@ that measured it, and a single hand's table is a hypothesis rather than a verdic
 Reverted and verified: reference run back to **74,371** to the digit, tree clean. The decision - ship the term
 as a yardstick fix and re-quote the deck in the same pass, or leave both alone - is now an item with its price
 and its payoff both stated, instead of a guess somebody has to make mid-session.
+
+---
+
+## Session 220 - audited the class of bug the pulsar was, and found the game clean but the rule unwritten
+
+The pulsar's faint frame was not a one-off mistake, it was a shape of mistake: a countdown drawn from a
+timer that belonged to a different phase. So I spent the session on the class rather than the instance - every
+clock in the game, and what reads it.
+
+**The simulation is honest.** Every transition in `kinds.js`, `bosses.js` and `flock.js` sets its clock and
+the duration it is measured against to the *same value* on adjacent lines - `timer = hunt.aim.time` beside
+`stageTime = hunt.aim.time`, and twelve more like it, including the boss side where the partner clock is
+called `beat`. The one deliberate exception is the pulsar's `READY` step, which sets `timer = spec.every`
+(the wait to the *next* mark) and leaves `stageTime` behind: exactly the mismatch `markOf` was written to
+understand. The mender's beat is the same kind of clock - a metronome, not a drawn countdown.
+
+**The renderer no longer invents a countdown.** `entities.js` was the last painter doing `1 - timer /
+stageTime` itself, and that is the code the fix moved into `markOf`. One painter still divides by a phase
+duration - `render/flock.js` fades a lunge's trail by the time *left*, which is its own honest quantity and
+not a countdown, so it stays.
+
+**Reading it by hand is worth something and worth very little**, because nobody is going to read it by hand
+again, so there is a new test - `test/tell-clock.test.mjs` - with four rules: paired clocks, the metronomes
+counted one apiece, no painter working out a countdown fraction, and every accessor clamping or delegating to
+one that does. Writing it was the useful part, because a blunt version of the first rule failed on four real
+shapes that are not bugs:
+
+- `cell.timer = 0` alongside `cell.stage = ''` - a clock being **cleared**, which has no duration to agree with;
+- the two metronomes above, which are intervals and not tells;
+- `render/flock.js` normalising a **remaining** duration, not a fraction gone;
+- `windupProgress` and `braceProgress`, which delegate to accessors that clamp rather than clamping themselves.
+
+All four are named in the test with the reason, rather than the rule being loosened until it passes. And each
+rule was proved to bite by putting the bug back: give a tell clock the wrong duration → fails; strip the clamp
+off `aimProgress` → fails; reintroduce the inline `1 - timer / stageTime` in `entities.js` → fails; add a
+second unpaired clock, whether in a permitted function or a new one, or remove one → fails. The first draft's
+metronome allowlist was keyed by function name alone and **did not** bite on a second clock hidden inside
+`walksPulsing`, which is the kind of hole only re-introducing the bug finds; the rule counts now.
+
+Suite at **2,758 pass, 0 fail**. No shipped file changed today - the game already got this right - so no
+release, and the finding is the negative one that lets the next person trust the tells without re-reading
+2,400 lines of boss code.
