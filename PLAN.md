@@ -3593,3 +3593,23 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       working until it double-paid someone. Deliberately not chosen here: unlike the pulsar tell this is not a
       tell lying about what is about to happen, and unlike the closing-speed item it needs no yardstick fix
       first - it is a plain question of whether two windows should be one game, and that is the owner's call.
+
+- [x] **Audited the alt-tab promise, and found it kept by two files that neither one alone could keep.**
+      PLAN section 6 asks that a run stops when nobody is looking at it, and `main.js` says so on its own
+      listener: "the same blur that makes the controls let go of every held key makes the run stop, so a
+      player who alt-tabbed away comes back to the arena they left and not to its wreck." Nothing tested
+      either half. Both halves turned out to be real, and they live apart: `input/index.js:42` hangs
+      `clearInput` on `blur` (keys, trigger, thumb and pad all let go) and `main.js:1647` hangs `loseFocus`,
+      which holds the run through `game/run.js` `pauseRun` and raises the pause panel. The comment in
+      `keyboard.js` saying `clearKeys` is "called when the window loses focus" points at the first of those
+      two rather than at itself, which is the only reason this took a session to be sure of.
+
+      `test/lose-focus.test.mjs` (5 tests) holds it, and each half was proved to bite by taking it away:
+      with `clearInput` off the `blur` listener, the let-go test and the alt-tab test fail; with `loseFocus`
+      off the other listener, the hold test, the alt-tab test and the double-hold test fail. The alt-tab test
+      is the one worth its runtime - it tells the story twice, first with the pause forced *without* the
+      let-go (the ship, still believing a key is held because its `keyup` was spent in another application,
+      travels a measurable distance after resuming and is still moving), then as the game ships it, where the
+      same resume leaves the ship within a fraction of that and under 20 px/s. Also asserted: a blur on the
+      title or over an ended run raises no pause (`pauseRun` answers false outside PLAY), and holding a held
+      run twice is still one hold with one way out.
