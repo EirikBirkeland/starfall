@@ -21203,3 +21203,13 @@ tools; the simulation is byte-for-byte the same game and the only visible change
 for a sixtieth of a second where it used to gutter. That is correctness, not feel, and it should ride out with
 the next change that players can actually notice rather than cost a release on its own. Suite is at **2,745
 pass, 0 fail** (three tests added).
+
+### Follow-up: `line-ab` now defaults to the window the deck is priced at
+
+I quoted a row without `--seconds`, got fifteen-minute numbers, and wrote a conclusion about the whole deck
+from them before noticing the tool's default was 900 and the standing rule from session 208 is five minutes.
+So the default is 300 now, with the reason and that measured pair (`mines`, 8 seeds, aware hand: 3 of 8 alive
+at 900 s, 8 of 8 at 300 s) written above the number so nobody "restores" it. Nothing called the tool without
+`--seconds` but the default's own header and comments, both updated, and `test/line-ab.test.mjs` passes its
+explicit windows anyway (5 pass). Old quotes stand or fall by what their own text says - the header has always
+printed the window it ran, which is the only defence against this that a tool can offer.

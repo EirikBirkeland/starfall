@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What one upgrade line is worth in a run, measured three ways on the same seeds.
 //
-//   node tools/line-ab.js --line mines                     three conditions, six seeds, 15 min
+//   node tools/line-ab.js --line mines                     three conditions, six seeds, five minutes
 //   node tools/line-ab.js --line nova --seeds 10           more seeds for the argument that matters
 //   node tools/line-ab.js --line mines --stats mines,minesBlown    extra columns off the world
 //   node tools/line-ab.js --line afterimage --dash         let the bot dash (see below)
@@ -117,7 +117,13 @@ const DEFAULTS = {
   line: null,
   seed: 1,
   seeds: 6,
-  seconds: 900,
+  // The pricing window, not "a run". Session 208 decided that a card is quoted on an aware hand over
+  // five minutes, because longer windows are endless runs where the schedule has already been won and
+  // the columns stop discriminating - and the decision had never reached this number, so a bare
+  // invocation quietly quoted at fifteen minutes (session 217 walked into that: the same `mines` row
+  // reads 3 of 8 seeds alive at 900 s and 8 of 8 at 300 s). The header prints whichever window ran,
+  // so the honest way to read an old quote is to look at what it says, not at what this says.
+  seconds: 300,
   conditions: 'out,dealt,free',
   stats: '',
   sets: [],
