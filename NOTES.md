@@ -21439,3 +21439,14 @@ metronome allowlist was keyed by function name alone and **did not** bite on a s
 Suite at **2,758 pass, 0 fail**. No shipped file changed today - the game already got this right - so no
 release, and the finding is the negative one that lets the next person trust the tells without re-reading
 2,400 lines of boss code.
+
+### One more read from the same family: how long a warning is actually on screen
+
+Having just found a tell that lied for one frame, I checked whether the tells are at least *long enough*, by
+reading every phase duration out of the balance table rather than measuring the renderer. Sorted shortest
+first, the warnings a player has to react to are: **spitter wind-up 0.45 s** (with a sound cue), **darter's
+aim 0.62 s**, **pulsar's mark fuse 0.90 s**, **sniper's lock 1.25 s**. The sub-half-second numbers in the table
+are not warnings at all - `sniper.lock.beam.time` 0.30 s is the beam itself, `darter.hunt.lunge.time` 0.45 s is
+the committed lunge - which is the reason there is no new test here: a rule that lumped durations together would
+flag the beam for being short, and I have made the blunt-rule mistake once today. If someone later tunes a tell
+below about 0.4 s that would be the moment to write that taxonomy properly, with the categories named per kind.
