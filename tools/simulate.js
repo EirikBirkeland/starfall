@@ -61,7 +61,7 @@ import { musicLedger } from '../src/audio/music.js';
 import { noiseVoices } from '../src/audio/noise.js';
 
 function readArgs(argv) {
-  const opts = { seed: 1, runs: 1, seconds: 600, trace: false, audio: false, every: 120, policy: undefined, picks: undefined, ship: undefined, weapon: undefined, need: undefined, at: undefined, dash: undefined, loot: undefined };
+  const opts = { seed: 1, runs: 1, seconds: 600, trace: false, audio: false, every: 120, policy: undefined, picks: undefined, ship: undefined, weapon: undefined, need: undefined, at: undefined, dash: undefined, loot: undefined, window: '1280x720' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = () => {
@@ -69,6 +69,7 @@ function readArgs(argv) {
       return argv[i];
     };
     if (arg === '--seed') opts.seed = parseInt(next(), 10);
+    else if (arg === '--window') opts.window = next();
     else if (arg === '--runs') opts.runs = parseInt(next(), 10);
     else if (arg === '--seconds') opts.seconds = parseFloat(next());
     else if (arg === '--bot') opts.policy = next();
@@ -112,6 +113,18 @@ function readArgs(argv) {
     console.error('--at wants a number of seconds to start the run clock at');
     process.exit(2);
   }
+  // The window is named on the line the run prints, so it has to be a size and not a shrug. It matters because
+  // the wave director spawns on the border of the window (game/waves.js): the same seed and the same hands in
+  // a wider window meet bodies from further off, and every balance quote in this repo was taken at 1280x720
+  // (session 237, tools/window-fairness.js).
+  const size = /^(\d+)x(\d+)$/.exec(opts.window);
+  if (size === null || Number(size[1]) < 320 || Number(size[2]) < 320) {
+    console.error('--window wants WxH with both sides at least 320, which is the floor the frame itself keeps'
+      + ' (render/canvas.js); got ' + opts.window);
+    process.exit(2);
+  }
+  opts.width = Number(size[1]);
+  opts.height = Number(size[2]);
   return opts;
 }
 
@@ -125,6 +138,9 @@ export function reportLine(summary) {
     + '  gun ' + summary.stats.weapon
     + '  ' + (summary.won ? 'WON' : summary.died ? 'died' : 'alive at the cap')
     + '  ' + clock(summary.seconds)
+    // Which window the run was flown in, last, so every line this file has ever printed still matches what
+    // greps for `score ` expect. Same reason as the crowd share below it: the window is part of the run.
+    + (summary.view === undefined ? '' : '  window ' + summary.view.w + 'x' + summary.view.h)
     + '  score ' + s.score
     + '  level ' + s.level
     + '  kills ' + s.kills
@@ -280,6 +296,8 @@ if (isMain) {
     ship: opts.ship,
     weapon: opts.weapon,
     at: opts.at,
+    width: opts.width,
+    height: opts.height,
     dash: opts.dash,
     loot: opts.loot,
     // Printed as each run finishes: a batch of twenty long ones is minutes of work and

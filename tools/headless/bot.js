@@ -872,6 +872,11 @@ export function playOneRun(game, options) {
     crowd: frames === 0 ? 0 : +(crowdSum / frames).toFixed(2),
     full: frames === 0 ? 0 : +(fullSum / frames).toFixed(3),
     stats: game.stats(),
+    // What window the run was flown in. Not decoration: the wave director stands every arrival on the border
+    // of the window (game/waves.js), so a run is a function of its size - the mean distance a body first
+    // appeared at was 307px at 480x360 and 913px at 2560x1080 (tools/window-fairness.js, session 237). A
+    // quoted line ought to be able to say which game it is describing.
+    view: { w: game.world.view.w, h: game.world.view.h },
     screen: game.screen,
     storage: Object.assign({}, game.storage),
     drawCalls: drawCalls,

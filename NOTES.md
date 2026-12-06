@@ -22264,3 +22264,66 @@ uncommitted work in it; the backup-copy habit is now part of how I do bite check
 plus five floored numbers"), the first release since v1.9.45 and the one the five pending correctness-only
 hardenings were owed - indicators, steering, `countOf`, and the two `drifting` floors are all named in its
 note, so nothing rode out silently. Shelf test boots all 155 releases, 4/4 green.
+
+## Session 237 - the size of the window is part of the run, and now it is measured
+
+Every unchecked PLAN item left is owner-gated (the real-GPU plate, the weaver dial, the closing-speed term),
+so I went looking for a claim the project had been making without testing it. Found one immediately: the wave
+director stands every arriving body on the border of *the browser window* (`waves.js borderOnRay`, reading
+`world.view`, which `main.js onResize` writes from the real page). Three files read it - `waves.js` (arrivals),
+`bosses.js` (the Warden's cage), `ambient.js` (menu decoration only). Nobody had ever asked what that costs.
+
+**New standing tool `tools/window-fairness.js`.** One boot, one batch per window (the harness has
+`setViewport`, which fires the real resize path), same seeds and same hands through all of them. `--distance`
+flies one run per window and writes down every body at the frame it appeared, with its distance and whether it
+was already on screen.
+
+Mechanism (one seed per window): mean distance a body first appeared at **307px at 480x360, 500px at
+1280x720, 913px at 2560x1080** - the ring *is* the window. Floor holds: every walking kind first appeared
+**256-262px** out (`waves.minDistance` 260). The only kind nearer was the **drifter at 51px**, which turned out
+not to be an arrival: `BALANCE.kinds.tank.split` turns a dying tank into two drifters 8px away, and a body you
+just killed is a body you could see. The sniper is the one kind allowed to land in sight, and it landed **202px**
+away at 480x360 - my first test called that a violation and was wrong: `inSightSpot` keeps its 250px "as far as
+the screen allows" and takes the furthest corner of the glass when it cannot, which is written in that
+function's own comment. **A test that disagrees with a documented rule is the test being wrong.**
+
+Outcome (16 seeds, 5-minute window), careless hand:
+
+```
+window        death   middle   score    kills  crowd
+480x360       15/16   2m06s    4030     264    22.96
+960x540       13/16   2m25s    6508     410    24.84
+1280x720      16/16   1m58s    2385     168    19.68
+1920x1080     14/16   2m20s    6338     395    25.14
+2560x1080     13/16   2m27s    6517     401    26.09
+700x1200      15/16   2m31s    2453     177    23.42
+```
+
+and the aware hand's five-minute scores: 18,852 / 21,679 / **26,718** / 19,577 for 480x360 / 960x540 /
+1280x720 / 2560x1080. **The shipped default is both the harshest window and the fastest-scoring one**, because
+arrivals are nearest there: a hand that survives has more to kill per minute, a hand that doesn't dies soonest.
+Same seed, same hands: **2.7x the score, 1.28x the life** between a laptop and a 21:9 desk. Not a bug - an
+unexamined coupling. I have written the three ways out into a new unchecked PLAN item (pin the ring, accept and
+record the size, or compensate elsewhere) and deliberately not chosen: pinning to `clamp(view/2 + margin,
+640+margin, 900)` would leave every window from 1280 down exactly as it is - so every quote in this repo would
+survive - but it changes what a big-monitor player experiences, and that is difficulty-of-record, not a tell
+lying. Owner's call, with the numbers now on the table.
+
+**New tests**, each proved to bite by reintroducing what it forbids: `test/arrival-distance.test.mjs` (5 - the
+distance floor at nine windows including 40x40 and wider-than-arena; the ring's floor may never drop under the
+in-sight exception's floor; an in-sight arrival kept as far off as the window can offer and visible when it is
+landed; off-the-edge whenever the window fits inside the arena; and the ring growing with the window, so
+decoupling it has to be a decision) and one in `test/camera.test.mjs` for the frame's half: `render/canvas.js`
+refuses to report a window under 320px a side, so 1x1 and 0x0 both reach the sim as 320x320 (measured with
+`.scratch/resize-probe.mjs`, which is also how I know a run resizes mid-flight to a point and keeps playing with
+nothing non-finite anywhere). Suite **2814 pass** (2808 + 5 + 1; the +1 in the base is `test/release-notes.test.mjs`
+growing a case per changelog entry when v1.9.46 landed - checked, not assumed). No shipped file changed, so no
+release; `tools/simulate.js` now prints `window 1280x720` on its line and takes `--window WxH`, and
+`playOneRun`'s summary carries `view`, so a quoted run can say which game it describes.
+
+Two tool bugs caught on the way, both of which would have produced a wrong table silently: `--sizes full-hd`
+matched nothing because the size names contain spaces (now unknown names throw and list the real ones), and
+`--hand careless` passed a picker called `careless` when the picker is `random` behind the `human` policy -
+the careless hand is `policy human + picks random`, which is `difficulty-arc.js`'s own default and should have
+been imported from the start. The tool also now prints the `ARC.minDeaths` warning before any verdict built on
+a middle, because three deaths do not carry a median and I nearly printed one anyway.

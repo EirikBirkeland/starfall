@@ -3526,3 +3526,70 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       every budget here is checked - **the old code fails it at 29 KB**. The reference run is byte for byte
       the run it was (a drag has never fed back into a run), the suite is 2,617 → 2,619, and the crowd rows
       now reproduce to within 15 B with 28 hogs on 32 cores, which is what the flake was and is.
+
+- [x] **Measured what the size of the window does to a run, because the simulation reads it.** Only four files
+      read `world.view` and three of them are gameplay: `waves.js` stands every arrival on the border of the
+      window pushed out by the body's own radius plus `waves.margin` (`borderOnRay`, `viewBox`), `bosses.js`
+      sizes the Warden's cage as at least the window plus `spec.beyond` (`cageBox`), and `ambient.js` wanders
+      the *menu* crowd around a screen's worth of arena - decoration, and no part of a run. So the window is
+      part of the run, and until now nobody had said by how much. `tools/window-fairness.js` is the standing
+      tool, and `test/arrival-distance.test.mjs` holds the rules it leans on.
+
+      The mechanism, one seed per window, every body written down at the frame it appeared
+      (`--distance`, 2026-12-06): the mean distance a body first appeared at was **307px at 480x360, 500px at
+      1280x720 and 913px at 2560x1080** - a wide monitor is spawned for from about three times further off.
+      The floor under it holds: every walking kind first appeared **256-262px** out (`waves.minDistance` is
+      260), and the only kind appearing nearer is the **drifter at 51px**, which is not an arrival at all - a
+      dying tank splits into two drifters 8px from where it stood (`BALANCE.kinds.tank.split`), and a body you
+      just shot is a body you could see. The one kind deliberately landed inside the window is the sniper
+      (`arrival: 'inSight'`, because a body that can neither be run to nor run off has to be shootable): it
+      keeps its own 250px floor wherever the glass can offer it and takes the furthest corner of the glass
+      otherwise - **202px at 480x360**, measured, which is `waves.js`'s own "the same rule read as far as the
+      screen allows" rather than the rule broken.
+
+      What it costs a player (16 seeds, 5-minute window, 2026-12-06). Careless hand - the hand that dies, so
+      the one that can be read for survival:
+
+      ```
+      window        death   middle   score    kills  crowd
+      480x360       15/16   2m06s    4030     264    22.96
+      960x540       13/16   2m25s    6508     410    24.84
+      1280x720      16/16   1m58s    2385     168    19.68
+      1920x1080     14/16   2m20s    6338     395    25.14
+      2560x1080     13/16   2m27s    6517     401    26.09
+      700x1200      15/16   2m31s    2453     177    23.42
+      ```
+
+      and the pricing hand, same seeds and window: **18,852** at 480x360, **21,679** at 960x540, **26,718** at
+      1280x720, **19,577** at 2560x1080, with crowd means of 31.6 / 28.4 / 27.3 / 33.7 bodies - 84% to 87% of
+      the wave budget, so no row here is short of things to shoot. The shape is the finding: **1280x720 - the
+      shipped default, and the size every balance quote in this repo was flown at - is the harshest window and
+      the fastest-scoring one at the same time.** Bodies arrive nearest there, so a hand that survives has more
+      to kill per minute (26.7k against 19.6k on an ultrawide) and a hand that does not dies soonest (1m58s
+      against 2m27s). Both readings are the same mechanism seen from either side of it, and neither is small:
+      the same seed and the same hands score **2.7x** differently between 1280x720 and 2560x1080.
+
+      Held by `test/arrival-distance.test.mjs` (5 tests, each proved to bite by reintroducing what it forbids:
+      dropping the distance guard, drawing the ring inside the band, growing the sight box, switching the
+      in-sight exception off, and decoupling the ring from the window): nothing that walks is landed inside
+      `waves.minDistance` at any window from 40x40 to wider-than-the-arena; the ring's floor may never drop
+      below the in-sight exception's own floor, so the exception cannot quietly become the rule; an in-sight
+      arrival is kept as far off as the window can offer and inside the window it must be visible from; an
+      arrival comes in off the edge whenever the window fits inside the arena with room; and the ring grows
+      with the window, which is the coupling this item exists to make somebody choose. `test/camera.test.mjs`
+      adds the frame's half: the renderer will not report a window under 320px a side (`render/canvas.js`), so
+      0x0 and 1x1 both reach the simulation as 320x320 and no run ever has to spawn into a point. `tools/simulate.js` now prints
+      `window 1280x720` on its line and takes `--window WxH`, so a quoted run says which game it describes.
+
+- [ ] **Choose whether the arrival ring should stop reading the raw window.** The measurement above is the
+      argument that something should be chosen: the same seed and the same hands live 1.28x longer and score
+      2.7x differently between two real monitor shapes, and a player on a 21:9 desk is playing a different game
+      from one on a laptop while comparing the same scoreboard. Three honest answers, and they are not free:
+      **(a) pin the ring** - `ring = clamp(view/2 + margin, 640 + margin, 900)` would pull the ultrawide in and
+      leave every window from 1280 down exactly as it is today, which means every quote already in this file
+      survives untouched; **(b) leave it** and treat the window as part of the difficulty, in which case the
+      run log and any future scoreboard has to record the size it was earned at, as `tools/simulate.js` now
+      prints; **(c) compensate elsewhere** - score scaled by ring area, which is a machine nobody would notice
+      working until it double-paid someone. Deliberately not chosen here: unlike the pulsar tell this is not a
+      tell lying about what is about to happen, and unlike the closing-speed item it needs no yardstick fix
+      first - it is a plain question of whether two windows should be one game, and that is the owner's call.

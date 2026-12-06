@@ -144,6 +144,23 @@ test('screen and arena turn into one another exactly', () => {
   }
 });
 
+test('a window too small to draw in is floored before the simulation ever hears about it', () => {
+  // `resizeCanvas` will not report a window under 320 px on a side (render/canvas.js), and the wave director
+  // stands every arrival on the border of whatever it is told - so that floor is the only thing between a
+  // page dragged down to a sliver (or hidden, where a browser reports 0) and a page that spawns bodies on top
+  // of the ship. Measured 2026-12-06 (`.scratch/resize-probe.mjs`): asked for 1x1, and for 0x0, the simulation
+  // heard 320x320 both times, and the run went on unbothered.
+  game.setViewport(1, 1);
+  assert.ok(game.world.view.w >= 320 && game.world.view.h >= 320,
+    `a 1x1 window was handed to the sim as ${game.world.view.w}x${game.world.view.h}`);
+  game.setViewport(0, 0);
+  assert.ok(game.world.view.w >= 320 && game.world.view.h >= 320,
+    `a 0x0 window was handed to the sim as ${game.world.view.w}x${game.world.view.h}`);
+  game.setViewport(WINDOW.w, WINDOW.h);
+  assert.equal(game.world.view.w, WINDOW.w, 'the floor does not stick once there is a real window again');
+  assert.equal(game.world.view.h, WINDOW.h, 'on both sides');
+});
+
 test('a window bigger than the arena puts the world in the middle of it', () => {
   // An enormous display, and a world that no longer grows to fill it.
   game.setViewport(3600, 3200);
