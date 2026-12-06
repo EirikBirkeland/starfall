@@ -1,5 +1,26 @@
 # Starfall — changelog
 
+## 1.9.48 — 2026-12-06
+Type that stays on the glass, however small you make the window.
+- **The HUD no longer runs off a narrow window.** Its top-left line is the one line that grows with the run:
+  `TIME … LV n`, then `ENDLESS` once you have outlasted the schedule, then `TODAY` on a daily, then the rule
+  on a challenged run — each written after the end of the last, and nothing ever said about how wide the
+  glass was. A run handed the worst row it can be given (seven-figure score, endless, a daily, under
+  `SWIFT CROWD`) measured **404 px in a 320 px window**, so the rule was painted 84 px off the edge and cut.
+  The frame refuses to report anything under 320 px a side, and a player can hand the game that size by
+  dragging the window or by embedding it; at 320x320 and 400x300 it was happening, and at nothing wider.
+- **The row now measures itself before painting and lets the least necessary word go**: the day first (the
+  title and the ending card both say it), then `ENDLESS` (a status rather than something to act on), and the
+  challenge rule last — a run flown under NO DASH or ONE HULL has to keep being told so. The clock and the
+  level are never dropped, and a window with room still says all three, so nothing was silenced to make the
+  narrow case work. Each word keeps its own colour, because the colour is part of what it means: gold is a
+  reward, dim blue is where the arena came from, pink is the thing that hurts you.
+- Four new tests hold the fit at six window sizes, the drop order, the colours, and the fact that a roomy
+  display loses nothing — each proved to bite by never measuring, by turning the priority upside down, and by
+  making the clamp greedier than it needs to be.
+- 2,827 tests green; the reference run is **74,371** / level 56 / 3,892 kills — unchanged, as this is a
+  render-only fix.
+
 ## 1.9.47 — 2026-12-06
 Nobody looking is nobody looking, however the browser says it.
 - **A hidden page now holds the run.** PLAN section 6 promises that a run stops when nobody is looking at it,
