@@ -1,15 +1,15 @@
 /**
  * The mutation sweep, in the suite, at a size the suite can afford.
  *
- * `tools/mutate.js` writes a bad number over one body row and flies it, one mutant per flight, in one boot -
+ * `tools/mutate.js` writes a bad number over one row and flies it, one mutant per flight, in one boot -
  * which is the whole trick, since a process gets exactly one game (tools/headless/bot.js). The full sweep is
- * 176 mutants over every kind and every number in `BALANCE.kinds`; this is a slice of it, because the point is
+ * 290 mutants over the body, gun and ship tables; this is a slice of it, because the point is
  * not to re-run the sweep on every commit but to keep three things from rotting:
  *
  *   that the sweep can still **see** (the control passes and the three known-bads are caught - the same control
  *   `--prove` runs, and the reason a sweep that reports "nothing" can be believed);
- *   that **the game still stands up to a sign flipped or a field emptied** in the body table, which is what the
- *   sweep says as a whole today (176 mutants, none of them fatal, 2026-12-06);
+ *   that **the game still stands up to a sign flipped or a field emptied** in any of the three tables, which is
+ *   what the sweep says as a whole today (290 mutants, none of them fatal, 49 degenerate rows, 2026-12-06);
  *   and that it still **notices** a hull that is not a hull: bodies with no hull to their name cannot be shot or
  *   killed, and a sweep that stopped noticing that would quietly stop being worth running.
  *
