@@ -21705,3 +21705,45 @@ finite-position skip (session 224) and this clamp (session 225). All three are u
 can express and none moved a number, so none cost a release of its own; the next release note should name all
 three rather than let them go unmentioned. Owner-gated list unchanged: closing-speed term and its requote, replay
 viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
+
+## Session 226 - the telegraph promise was a sentence in the table, so I made it a test
+
+Session 220 audited the tell-clock class and closed with two findings: the game was clean, and the shortest
+warnings were measured (spitter 0.45 s, darter 0.62 s, pulsar 0.90 s, sniper 1.25 s) but **got no test, because
+"warning" and "danger" had not been separated yet**. That note also said what would force the taxonomy to be
+written: someone trimming a warning below about 0.4 s. Nothing had to be trimmed - the taxonomy was simply
+waiting to be written, and it turned out to already be in the table, unenforced.
+
+**`BALANCE.bosses.telegraphMin` = 0.6 s** with the comment "nothing a boss does may land less than this far after
+it was shown. Every phase of every boss is held to it." Nine boss rows repeat that they are held to it. **Nothing
+read the value** - not the sim, not a test, not a tool: `grep telegraphMin src/` found the row, comments in
+`bosses.js`, `darkness.js` and eight comment lines in `balance.js`, and no reader. Before testing the table I
+checked whether the runtime could shorten a windup away from its row, because if it could, a table test would be
+testing the wrong thing: every one of `bosses.js`'s ten `boss.timer = <row>.windup` assignments is verbatim and
+there is no `windup *` anywhere in `src/game`, so the row *is* what the player gets.
+
+**The taxonomy, as decided here.** A **warning** is a span in which an attack is announced and cannot yet hurt
+you - the only span a floor means anything for, because it is the span you spend deciding. A **danger window** is
+a span in which it already can: the sniper's beam after the lock (0.30 s), a committed darter lunge (0.45 s), a
+warden beam mid-sweep (0.22-0.26 s), a swarmling pack's dive. Short is not a bug in those; it is the attack being
+an attack. A rest between attacks (`hunt.rest.time`) is neither. Session 220 asked for "categories named per
+kind"; what I did instead is classify by the names the rows already carry honestly - a duration is a warning when
+it is called `windup`, `warn` or `fuse`, or when the row above it is called `aim`/`wind`/`warn`/`windup`/`fuse` -
+which finds `spit.wind.time`, `hunt.aim.time`, `lock.aim.time`, `pulse.warn` and every boss `windup`, and leaves
+`beam.time`, `lunge.time`, `dive.time` and `rest.time` alone. Nothing hand-copied, so a new phase or a new kind is
+covered by the shape it was written in.
+
+**`test/telegraph-floor.test.mjs`, measured today: 14 boss phase warnings, minimum 0.7 s against the floor of
+0.6; the 2.6 s arrival warning held to the same floor; 4 body warnings, minimum 0.45 s against a decided floor of
+0.4 s.** The body floor is a decision, not a row: about a quarter of a second to notice and start moving, plus
+room to actually act - and it is deliberately *under* the shipped minimum so that trimming the spitter does not
+mean editing a test to match. The test also requires every phase of every scheduled boss to carry *some* warning,
+which is the assertion that caught the rename in the bite-checks. Proven to bite three ways: a boss windup at
+0.4 s fails it, a spitter wind at 0.3 s fails it, and renaming one `windup: 0.82` to `pre: 0.82` fails it. My
+first two attempts at those mutations silently did not apply (wrong anchor text, so the file was untouched and the
+test "passed") - the same class of mistake as session 221's mutation, and the reason a bite-proof is only worth
+running after checking the diff actually changed.
+
+Suite: **2775 pass, 0 fail** (+2). No shipped code touched, so no release question arises. The unreleased
+hardening list from session 225 is unchanged at three items. Owner-gated list unchanged: closing-speed term and
+its requote, replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.

@@ -2360,6 +2360,25 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
       that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
 
+- [x] **The telegraph floor was a sentence in the table; it is a test now.** 2026-12-06:
+      `BALANCE.bosses.telegraphMin` promises "nothing a boss does may land less than this far after it was shown.
+      Every phase of every boss is held to it", and nine rows say they are held to it - and **nothing read the
+      value**. `game/bosses.js` sets every boss timer to the row's own `windup` verbatim and no code anywhere
+      scales a windup with difficulty or anything else (checked, not assumed), so the table number *is* what the
+      player gets and the floor only had to be checked against the table. `test/telegraph-floor.test.mjs` does
+      that, and writes down the taxonomy session 220 said was missing: a **warning** is a span in which an attack
+      is announced and cannot yet hurt you (a spitter squaring up, a sniper's lock, a boss wind-up), a **danger
+      window** is a span in which it already can (a sniper's beam after the lock at 0.30 s, a committed darter
+      lunge at 0.45 s, a warden beam mid-sweep at 0.22-0.26 s) and shortness there is the attack being an attack,
+      not a bug. The two are told apart by the names the rows already carry honestly - `windup`, `warn`, `fuse`,
+      or a duration under an `aim`/`wind`/`warn` row - so nothing was hand-copied: 14 boss phase warnings plus the
+      2.6 s arrival warning (minimum 0.7 s against the floor of 0.6), and 4 body warnings (minimum 0.45 s, the
+      spitter's wind-up, against a decided floor of 0.4 s - a quarter of a second to notice and start moving,
+      plus room to act). The body floor sits *under* the shipped minimum on purpose: a line the game cannot cross
+      by accident, not a number tuned to one row. Every phase of every scheduled boss is also required to have
+      *some* warning, which is the assertion that caught a renamed `windup` in the bite-checks, along with a boss
+      windup at 0.4 s and a spitter wind at 0.3 s.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
