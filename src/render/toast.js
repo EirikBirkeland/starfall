@@ -18,7 +18,7 @@
 
 import { PALETTE, withAlpha } from '../core/palette.js';
 import { fitOneLine } from './fit.js';
-import { haloText } from './hud.js';
+import { haloText, RAIL_BOTTOM } from './hud.js';
 import { roundRect } from './shapes.js';
 import { view } from './canvas.js';
 import { tutorialLayout } from './tutorial.js';
@@ -36,6 +36,7 @@ const PLATE = {
   arrive: 0.18,       // s it spends coming in
   drop: 14,           // px it falls through on its way in
   max: 4,             // plates at once; a fifth is a queue nobody asked for and it goes on unread
+  edge: 12,           // px of glass kept at either side, so a plate is a plate and not a band
 };
 
 const FONT_NAME = '800 15px "Segoe UI", system-ui, sans-serif';
@@ -84,12 +85,21 @@ export function clearToasts() {
 }
 
 /**
- * Where everything goes, in window pixels: one plate per award up, newest at the bottom of a stack
- * that starts under the boss bar. Each plate carries its own brightness (`glow`, 0 to 1: in over
- * `arrive` seconds, out over `fade` at the end of its hold) and how far it still has to fall.
+ * Where everything goes, in window pixels: as many plates as the window has room for, newest at the
+ * bottom of a stack that starts under the boss bar. Each plate carries its own brightness (`glow`, 0
+ * to 1: in over `arrive` seconds, out over `fade` at the end of its hold) and how far it still has to
+ * fall.
  */
 export function toastLayout() {
-  const x = (view.W - PLATE.wide) / 2;
+  // The glass bounds the stack as surely as `max` does. A plate whose foot falls off the window - or
+  // lands on the XP bar, which owns the bottom `RAIL_BOTTOM` px of it - is a plate nobody can read,
+  // and a plate that cannot be read is not an award that was lost: game/awards.js banks the award and
+  // the ending card writes the whole list out. Measured 7 Dec 2026: at 320 px of window height the
+  // fourth plate ran to 336, so its "why" line - 40 px down a 52 px plate - was painted below the
+  // glass, and at a 320 px width every plate was flush with both edges at once.
+  const wide = Math.min(PLATE.wide, view.W - PLATE.edge * 2);
+  const x = (view.W - wide) / 2;
+  const floor = view.H - RAIL_BOTTOM;
   // A thumb's tutorial plate lives at the top (render/tutorial.js): the bottom is the stick's and
   // the buttons'. An award must not land on the sentence teaching the hand, so a stack starts under
   // that plate when there is one. A keyboard's hint is at the bottom and changes nothing here.
@@ -103,14 +113,18 @@ export function toastLayout() {
     const arrived = age < PLATE.arrive ? age / PLATE.arrive : 1;
     const left = PLATE.hold + PLATE.fade - age;
     const away = left < PLATE.fade ? left / PLATE.fade : 1;
-    const y = top + i * (PLATE.tall + PLATE.gap) - PLATE.drop * (1 - arrived);
+    // Decided where the plate comes to rest, not where it is mid-fall, so that a plate is not put up
+    // only to be taken away again a tenth of a second later.
+    const rest = top + i * (PLATE.tall + PLATE.gap);
+    if (rest + PLATE.tall > floor) break;
+    const y = rest - PLATE.drop * (1 - arrived);
     out.push({
       name: plate.name,
       says: plate.says,
       dust: plate.dust,
       x: x,
       y: y,
-      w: PLATE.wide,
+      w: wide,
       h: PLATE.tall,
       glow: Math.min(arrived, away),
       // Where the three pieces of the plate go, said separately because that is where a test
@@ -118,10 +132,10 @@ export function toastLayout() {
       // decoration. `dustX` is the *right* edge of the money, which is drawn right-aligned.
       nameY: y + NAME_Y,
       dustY: y + NAME_Y,
-      dustX: x + PLATE.wide - PLATE.side,
+      dustX: x + wide - PLATE.side,
       whyY: y + WHY_Y,
       textX: x + PLATE.side + PLATE.bar,
-      textW: PLATE.wide - (PLATE.side + PLATE.bar) * 2,
+      textW: wide - (PLATE.side + PLATE.bar) * 2,
     });
   }
   return out;

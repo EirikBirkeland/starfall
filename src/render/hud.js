@@ -544,7 +544,9 @@ function drawBossWarning(ctx, W, boss) {
 
 const RAIL_LEFT = PAD + 6;    // the rail's left edge, in line with the score
 const RAIL_TOP = 116;         // clear of the score, BEST, TIME and GUN lines
-const RAIL_BOTTOM = 52;       // the room the XP bar and its label keep at the bottom
+// Exported because the award plates are bounded by the same room (render/toast.js): one number for
+// "the bottom of the glass belongs to the XP bar", not two that can drift.
+export const RAIL_BOTTOM = 52;      // the room the XP bar and its label keep at the bottom
 const STRIDE_MAX = 26;        // one row at the size the marks were drawn to be ...
 const STRIDE_MIN = 15;        // ... and the smallest they may get before the rail wraps
 const ICON_OF = 0.36;         // the mark's size, as a share of a row

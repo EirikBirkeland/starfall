@@ -23,7 +23,7 @@ import path from 'node:path';
 
 import { bootGame } from '../tools/headless/harness.js';
 import { AWARDS, dustOf, nameOf } from '../src/game/awards.js';
-import { bossBarLayout } from '../src/render/hud.js';
+import { bossBarLayout, RAIL_BOTTOM } from '../src/render/hud.js';
 import {
   advanceToasts, clearToasts, drawToasts, pushAwardToast, toastCount, toastLayout,
 } from '../src/render/toast.js';
@@ -124,6 +124,37 @@ test('the stack grows down, and a fifth award replaces the one that has been up 
     assert.ok(stack[i].y > stack[i - 1].y, 'they go down, not up or over');
     assert.ok(stack[i].y >= stack[i - 1].y + stack[i - 1].h, 'and none of them overlaps');
   }
+});
+
+test('a stack taller than the window stops at the last plate it can show whole', () => {
+  // Four plates, starting 104 px down, 52 px tall with 8 of air between them, end 336 px down the
+  // glass. That is a real number in a 320 px window - the size `render/canvas.js` will not report
+  // under, and the height of a phone lying on its side - where the fourth plate's rule line was being
+  // painted below the page, and where a 320 px plate was flush with both edges at once. The bottom
+  // `RAIL_BOTTOM` px of the glass belong to the XP bar (render/hud.js). Measured 7 Dec 2026.
+  clearToasts();
+  for (const award of AWARDS.slice(0, 4)) {
+    pushAwardToast({ name: nameOf(award.id), says: saysOf(award.id), dust: dustOf(award.id) });
+  }
+  advanceToasts(0.4);          // all four fully arrived, so every box is where it will stay
+  for (const [W, H] of [[320, 320], [360, 300], [480, 360], [640, 360], [1280, 720]]) {
+    game.setViewport(W, H);
+    const stack = toastLayout();
+    assert.ok(stack.length >= 1, `${W}x${H}: not even one plate fit, and one always should`);
+    for (const plate of stack) {
+      assert.ok(plate.x >= 8 && plate.x + plate.w <= W - 8,
+        `${W}x${H}: "${plate.name}" ran to ${plate.x.toFixed(0)}..${(plate.x + plate.w).toFixed(0)} of`
+        + ` a ${W} px window: a plate touching both edges is a band across the glass, not a plate`);
+      assert.ok(plate.y >= 0 && plate.y + plate.h <= H - RAIL_BOTTOM,
+        `${W}x${H}: "${plate.name}" sits at ${plate.y.toFixed(0)}..${(plate.y + plate.h).toFixed(0)},`
+        + ` and the XP bar owns the last ${RAIL_BOTTOM} px of a ${H} px window`);
+    }
+    if (H >= 600) {
+      assert.equal(stack.length, 4, `${W}x${H}: a window with the room should still show all four`);
+    }
+  }
+  game.setViewport(VIEW_W, 720);
+  clearToasts();
 });
 
 test('a plate holds, fades, and is gone with nothing pressed', () => {

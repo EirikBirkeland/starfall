@@ -3765,3 +3765,35 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       boss warning, because all three want the same band of a very short window. Neither the fix nor the
       collision is about the same pair of neighbours, and the plates-vs-alarm overlap is the next one in
       line if the floor size keeps mattering.
+
+- [x] **An award stack that the window cannot hold stops at the last plate it can show whole.** The plates
+      that announce an award are laid from 104 px down the glass, 52 px tall with 8 of air, and the module
+      already refuses a fifth one ("a pile is unreadable by the time the second one lands") - but nothing
+      asked how tall the *window* was. Four of them end **336 px down the glass**, which is not an exotic
+      number: it is past the 320 px that `render/canvas.js` refuses to report under, and it is the height of
+      a phone lying on its side. So on a short window the fourth plate's rule line - 40 px down a 52 px
+      plate - was painted below the page, and on a narrow one a 320 px plate sat flush against both edges at
+      once, which reads as a band across the glass rather than a plate. Worse, awards come in bunches at
+      exactly the times bosses arrive (`FIVE MINUTES` at 300 s, the Warden at 300 s), so the cut plate and
+      the alarm are not strangers.
+
+      `toastLayout` now bounds the stack by the glass twice over: a plate must keep `PLATE.edge` px at either
+      side, and it must come to rest above `RAIL_BOTTOM` - the room `render/hud.js` already reserves for the
+      XP bar, exported now so there is one number for "the bottom of the glass is spoken for" instead of two
+      that can drift. The bound is decided where the plate *comes to rest*, not where it is mid-fall, so a
+      plate is not put up only to be taken away a tenth of a second later. A plate that is not shown is not
+      an award lost: `game/awards.js` banks it and the ending card writes the whole list out - which is the
+      same reasoning that already refused a fifth plate. `test/awards-art.test.mjs` grows a test that lays
+      four plates at five window sizes and demands of every one that it is inset from the edges and clear of
+      the XP bar's room, and that a window with the height still shows all four; it bites three ways - no
+      bottom bound, no edge bound, and a bound tighter than the game needs. Suite **2839 pass**, reference
+      run unchanged, released as **v1.9.52**.
+
+      **Open, and wanting a decision rather than a patch**: at 320x320 there is genuinely no room for all of
+      the alarm band (118..200), the thumb tutorial's `W A S D TO FLY` (about 195..215) and an award plate
+      (104..156) - the three overlap each other, and on a phone at the five-minute mark the Warden's name is
+      behind the `FIVE MINUTES` plate. Pushing the plates below the alarm only moves the collision onto the
+      tutorial, so the honest fix is to say which of the three outranks which and let the losers go unshown
+      for those seconds. That is a judgement about what a player must read *now* - my vote is alarm, then
+      tutorial, then awards, since awards are the only one of the three the ending card repeats - and the
+      geometry is written here so the next session can spend its time on the decision and not the measuring.
