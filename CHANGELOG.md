@@ -1,5 +1,23 @@
 # Starfall — changelog
 
+## 1.9.45 — 2026-12-06
+A tell that does not lie, and a crash that needed a freak to reach it.
+- **A pulsar's mark now stays bright on the frame it lands.** The ring was drawn from a countdown
+  computed in the painter, and on the one frame that mattered - the blast arriving - that countdown had
+  already rolled into the wait for the *next* mark, so the circle you were dodging went faint for exactly
+  one frame. There is one accessor for it now, `markOf`, and the painter only draws what it says.
+- **A body whose hull could not be read can no longer take a run down.** A shot checks that a body is
+  still alive before hitting it, and the old check was `hp <= 0` - which a hull that is not a number
+  answers as "alive". Two shots in one frame could then kill the same body twice, and killing a body
+  that is already gone is a bug the game throws on deliberately. The three places that re-check a list
+  they collected earlier in the frame now ask `hp > 0`, which reads an unreadable hull as not alive.
+  Nothing about a body with a hull changed - that fix moved no number anywhere in the suite.
+- **Every ship against every gun now flies in the tests** - all 25 hangar combinations, which no test
+  had done before, and the first thing the sweep's mutation testing found was the crash above.
+- New standing rules in the suite: a telegraph's clock and its measured duration must be set together,
+  and a painter may not compute a countdown for itself.
+- 2,764 tests green; the reference run is **74,371** / level 56 / 3,892 kills.
+
 ## 1.9.44 — 2026-12-05
 A fourth synergy: the loot pays for the ground.
 - **TRIBUTE**, mines 3 + magnetar 3. Every crack in the magnetar's field now lays another row of mines
