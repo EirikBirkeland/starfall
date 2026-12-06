@@ -22441,3 +22441,44 @@ HUD), released as **v1.9.48**. Noticed on the way and deliberately left: at 320 
 **Released as v1.9.48** (`the HUD clock row fits a 320px window`), confirmed on the released page itself in
 Chromium at 320x320: the row reads `TIME 12m22s`, the level, and `SWIFT CROWD` in pink with its right edge
 inside the glass, `ENDLESS` and `TODAY` gone as designed, no page errors. Shelf test green (157 releases).
+
+## Session 241 - a synergy card gives up its depth numbers before it gives up its edge
+
+Followed my own note from yesterday ("the next small-window pass should take the banners in the same
+breath") and started with the rack instead, because the rack's fit tests had never been asked about the
+frame's floor - their smallest window was 420x320. Adding `320x320` to that list found a second real bug in
+about a minute.
+
+At 320 px the rack lays **three cards 76 px wide** (two-across needs the height as well as the width and a
+320-tall window has neither), and the synergy line a card wears instead of rank pips - `BURN 3 + CHILL 3` -
+ran **2.3 to 6.8 px past its card on each side**, worst on `CHILL 3 + DAMAGE 3`. Nothing was shrinking it:
+that row is already on the same ladder every other line uses, and `px()` bottoms out at eight-pixel type
+long before a 76 px card is satisfied. 360 px and wider was clean at every height; I scanned the whole grid
+(8 widths x 6 heights) with the test's own checker before believing that, and my first hand-written checker
+reported failures everywhere because it did not exclude the ask-row words the way the test's `complaint`
+does. Lesson: when copying a rule into a probe, copy the exclusions too - or better, temporarily edit the
+test itself to *print* over a grid instead of asserting, which is what I ended up doing and what produced the
+table above.
+
+The fix is a drop-priority, same shape as yesterday's HUD row: **the depths go before the parents**. A
+synergy is dealt only once the run has earned it, so the numbers are a receipt and not a promise (the code
+already said that in prose); the names are the thing the card is. `drawNeeds` now tries the receipt and, if
+the row still will not fit, draws `BURN + CHILL`. Verified in a real browser at 320 px wide and on the
+released page: three synergy cards side by side, each with both parents named in their own tints, everything
+inside its frame.
+
+**The wrong fix is the useful part of this session.** The obvious move was to let a narrow window go two
+across regardless of height - it does clear the text, the file passed 16/16 with it, and it was wrong: at
+every short window the two rows of cards push the row of asks off the glass (measured at 320x320: cards end
+at 299, asks want 288..314). The old rule's `H >= NARROW_TALL` condition needed its height condition all
+along. So the suite now has a test for that - `the rack and the row of asks under it stay inside the window
+it was given`, ten sizes - which is the guard that turns "the tests passed" into "the right thing passed".
+Reverted that line; the shipped change is the fallback form and nothing else.
+
+Suite **2830 pass** (2827 + the release-notes case v1.9.48 earns + the 2 new here, counted one file at a
+time), reference byte-identical at `74371`, released as **v1.9.49** (shelf green, 158 releases).
+
+**Next, cheap and in the same vein:** `test/hangar-fit.test.mjs` and `test/end-card-fit.test.mjs` also stop
+at 640x360 and phone sizes. Asking them the floor question is a one-line change each, and yesterday's and
+today's both turned up on the first ask. Still open: the boss introduction name across the HUD clock row at
+320 px (world-space, different painter).
