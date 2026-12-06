@@ -2283,8 +2283,8 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
 - [x] **Flown every ship against every gun, which is how the NaN hull was found.** 2026-12-06: `test/every-ship-gun.test.mjs`
       flies the 5 ships x 5 guns the hangar offers (25 combinations, seed 20261006, 30 s each, aware hand) and checks
       each one scores, kills, and keeps its ship and its crowd on the board. Nothing in the suite had flown the matrix:
-      every earlier test picked the rig it was about. Proven to bite by parking a kind's speed at zero, which makes
-      bodies turn up with a NaN hull - and that is a bug, not a fixture.
+      every earlier test picked the rig it was about. Proven to bite by a mutation that broke a kind row - and the
+      break it found is the next item, which turned out to be a fault in the mutation itself (session 223).
 
 - [x] **A body with a non-finite hull could be killed twice, and the game throws on that.** The bullet loop re-checks
       that a body from its stale grid list is still alive with `hp <= 0`, and NaN fails that comparison, so a NaN body
@@ -2293,9 +2293,11 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       and `game/blast.js` now ask `hp > 0`, which reads a hull that is not a number as not-alive and changes nothing
       about a body with a hull: the reference run is unchanged at 74371 (seed 20261006, 2026-12-06). `test/live-body-filter.test.mjs`
       is the rule, and it is a source rule because the window is a single step wide inside `updateBullets` and no
-      stable fixture could be built for it - the mutation that found it needed four prior flights' unlocks behind it.
-      Where the NaN came from is still unknown: no shipped row has a zero speed, and it was never reproduced without
-      one. What is fixed is the game's ability to survive one.
+      stable fixture could be built for it. **Corrected by session 223:** no shipped row can produce a non-finite
+      hull. The NaN came from the mutation, which appended `//` to the middle of a row's line and so deleted that
+      row's `hull` field on purpose - `Math.ceil(undefined * ...)` is NaN. Nothing here is undone by that: the
+      safe spelling costs nothing, and `test/row-numbers.test.mjs` now catches a row that loses a field, which is
+      the mistake that actually happened.
 
 - [x] **Audited every division in the sim, and put the rule on the table rather than in the code.** 2026-12-06: 74
       sites in `src/game` have a runtime value under the bar, and every one of them is already guarded - `|| 1` on
@@ -2304,9 +2306,10 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       instead of pushed in a direction that does not exist. Nothing to fix there. `test/row-numbers.test.mjs` is
       the surviving rule: no number in `BALANCE` under a divided-by name may be zero, every number in it must be
       finite, and a zero **speed** stays legal - asserted for `kinds.sniper`, `bosses.warden` and
-      `bosses.hive.cells`, which are bolted to the floor on purpose. That last one corrected the session before it:
-      zero speed is shipped, so the mutation that broke the game parked a *walking* kind, and the `bullets.js`
-      comment now says which. All three rules proven to bite. Two divisions stay unguarded on purpose (`1 /
+      `bosses.hive.cells`, which are bolted to the floor on purpose. All four rules proven to bite - and the fourth
+      one (session 223: every kind row carries a finite `radius`, `speed`, `hull`, `score`, `drop`, `from`, `cost`,
+      `weight`) is the one that names the mistake that started all this, a row that lost its `hull`. Two divisions
+      stay unguarded on purpose (`1 /
       shotsPerSecond` in `player.js`, the same divisor in `tally.js`): a zero fire rate would mean a gun that never
       fires again, not a crash, and the table rule now rules that row out.
 
