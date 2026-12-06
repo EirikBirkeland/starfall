@@ -21503,3 +21503,46 @@ unreleased for four sessions and it is the one change in the batch a player can 
 
 Still owner-gated, unchanged by any of this: the closing-speed term and its whole-deck requote, the replay viewer
 watch-vs-prove choice, TRIBUTE's rhythm by keyboard, and the real-GPU plate.
+
+## Session 222 - audited every division in the sim, and the table is what needs the rule
+
+The NaN hull of session 221 came out of a divided-by nothing, so the session went through every division in
+`src/game` - 74 sites with a runtime value under the bar - and asked what stops each denominator reaching zero.
+
+**Every one of them is already guarded.** The idioms, in case anybody wants to re-check the claim rather than redo
+it: `hypot(dx, dy) || 1` and `Math.sqrt(d2) || 1` on all the shove and aim maths (arc, blast, mines, missiles,
+nova, orbitals, pickups, player, vacuum, bullets); explicit early outs (`if (length === 0) return` in
+`player.dashDirection`, `if (perCycle === 0)` in nova, `if (total === 0)` in `bossHullShare`, `gapRun <= 0` in
+`walkTheDoor`, `stageTime > 0 ? stageTime : 1` in `markOf`); and the crowd separation loop, which is the only
+`/dist` without a `|| 1` and does not need one because its entry test is `d2 > separationEpsilon` - two bodies
+standing in exactly the same spot are deliberately left overlapping rather than pushed in a direction that does
+not exist. The mender's `hp / maxhp` is behind `hp >= maxhp`, so a body with no hull to divide by is skipped, and
+a NaN one never wins `share < worst`. Nothing to fix, which is worth saying out loud: the sim's arithmetic is
+defensive already.
+
+**What is reachable instead is a row that says zero**, which is how a mutation broke it in the first place. So
+`test/row-numbers.test.mjs` holds three rules over the table: every number in `BALANCE` is finite; no number
+under a name something divides by (`every`, `cycle`, `perCycle`, `perScore`, `count`, `stepsPerOctave`,
+`hpScaleWindow`, `speedScaleWindow`, `open`) is zero, each named with the site that divides by it; and - the
+surprise of the session - a zero speed stays legal, asserted for the three bodies that are bolted to the floor
+on purpose: `kinds.sniper`, `bosses.warden`, `bosses.hive.cells`, all shipped at `speed: 0`. All three rules
+proven to bite: `cycle: 0` fails the second, `perScore: NaN` fails the first two, and giving the sniper a speed
+of 40 fails the third with a note telling the changer to re-read the reason before touching anything else.
+
+**That third rule corrected the last session.** Session 221 wrote "park one kind's speed at zero" as if zero were
+exotic; three shipped bodies already have it, and none of them ever produced a NaN hull. The mutation that did it
+parked a *walking* kind, so the `bullets.js` comment now says so rather than inviting the next reader to go and
+root a body by accident. What the NaN hull actually was stays unsolved: it is construction-time, no damage path
+can produce it, and `bosses.js:1679` (the one place writing hp and maxhp together) does not fit the body type the
+diagnostic printed. The lead in PLAN stands - look at `makeEnemy`'s callers and at anything that could make
+`world.elapsed` non-finite.
+
+Two divisions are unguarded and stay that way, recorded so it is a decision and not an oversight: `1 /
+shotsPerSecond(world)` in `player.js` and `BALANCE.tally.volley / shotsPerSecond(world)` in `tally.js`. A fire
+rate of zero would make a fire timer of Infinity - a gun that never fires again, not a crash - and
+`shotsPerSecond` is `min(rateMax, fireRate * gain)`, so the row half of it is exactly what the new table rule
+covers. A runtime guard there would be a number invented to paper over a state the table now cannot express.
+
+Suite: **2768 pass, 0 fail** (from 2764). Reference run unchanged at `74371`, and the only shipped file touched
+was a comment in `game/bullets.js`. No release: nothing a player can see moved. Owner-gated list unchanged -
+closing-speed term and its requote, replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.

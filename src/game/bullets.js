@@ -248,8 +248,9 @@ export function updateBullets(world, dt) {
       // and the test has to read `hp > 0` rather than `hp <= 0`, because a body whose hull went
       // non-finite fails both comparisons, and a shot through it would take it out twice, which
       // `removeEnemy` throws on deliberately. Session 221 found the hole by mutation: park one
-      // kind's speed at zero, a body turns up with a NaN hull, sails through `hp <= 0`, dies, and
-      // then dies again.
+      // walking kind's speed at zero, a body turns up with a NaN hull, sails through `hp <= 0`, dies,
+      // and then dies again. (A speed of zero is legal and shipped - `kinds.sniper`, `bosses.warden`
+      // and `bosses.hive.cells` are bolted down - so it is not zero speed on its own that does it.)
       if (!(enemy.hp > 0)) continue;
       // A body this shot has already been through is not a target twice over.
       if (alreadyThrough(bullet, enemy)) continue;
