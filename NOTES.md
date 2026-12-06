@@ -22617,3 +22617,40 @@ releases).
 **Still open**: the priority call above; and the headless `measureText` running ~7% under a real browser
 (yesterday's finding), which wants its own session because recalibrating it will make some existing fit test
 start failing on purpose, and each of those is worth reading rather than re-tuning around.
+
+## Session 245 - the alarm outranks the award, decided and shipped
+
+Yesterday's session left a decision written down instead of patched, and AGENTS says decide rather than ask,
+so today it is decided: **alarm, then tutorial, then awards**. The reasoning that made it easy - the alarm is
+the only mark that says "in a moment, move" (missing it costs a hull); the tutorial is teaching a hand that
+has not learned the game yet and the awards already step aside for it today; and the awards are the one thing
+of the three that is written down again later, banked on earning and repeated in full on the ending card.
+A reward read three seconds late costs nothing.
+
+Implementation is small because the module already had the right shape: `toastLayout` already steps the stack
+past the thumb's tutorial plate, so stepping past the alarm is the same move with a second obstacle.
+`render/hud.js` now exports `bossWarningBand(H)`, computed with the name at its *full* size so it is the
+tallest the band ever gets, and the painter and the plates read the same arithmetic - which is the pattern
+this week has kept rewarding (`VACUUM_AT`, `RAIL_BOTTOM`, `bossWarningBand`: say a layout fact once and let
+two callers read it). `bossWarningBand` returns null when no warning is up, so the whole rule costs nothing
+outside the 2.6 s it exists.
+
+Stepped rather than hidden, deliberately: my first implementation *skipped* plates that crossed the band, and
+it tested fine, but on a desktop window it suppressed three of four awards for 2.6 s to protect against a
+4 px overlap of the band's top edge - hiding information to satisfy a strict inequality. Stepping gives the
+same guarantee ("no plate lies across the alarm") and loses nothing: at 1280x720 all four still show, one
+above the alarm and three below it, and at 320x320 the one that fits lands under it. There is a jump when an
+alarm starts with a plate already up, which I accepted: the module already jumps the same way when the thumb
+tutorial appears, and pinning each plate where it arrived would mean storing positions per plate to buy a
+rare nicety.
+
+Verified where it matters: a row-clipped screenshot at y=118..208 in a real 320x320 page shows `THE WARDEN`,
+`INCOMING` and its blurb with no plate in the band, and the `FIVE MINUTES` plate sitting below it. Both new
+tests bite on removing the step and on inflating the band. Suite **2842 pass**, reference byte-identical,
+released **v1.9.53**.
+
+Still crowded and accepted, written into PLAN: at 320 px the plate that steps past the alarm can land on the
+keyboard hint. At that size every band is contested; the order above is what makes it survivable rather than
+broken. Remaining known item from this run of small-window work: the headless `measureText` running ~7% under
+real Chromium, which wants a session of its own because recalibrating it will make some existing fit test
+start failing on purpose, and each of those deserves reading rather than re-tuning around.
