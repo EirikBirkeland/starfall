@@ -22532,3 +22532,51 @@ Suite **2833 pass** (2830 + v1.9.49's release-notes case + the 2 new), reference
 (world-space, its own painter, noted in session 241's PLAN entry); and whether the keyboard should be
 *inert* for the shops in the short-landscape regime the way the chips are - today it opens a hung panel,
 which is defensible at 900x500 (where only one row falls off) and merely survivable at 320x320.
+
+## Session 243 - the boss's name before the boss: fitted, out of the HUD, and a test model caught out
+
+Took the item yesterday's notes pointed at: the giant centred boss name that at 320 px lay across the HUD's
+clock row. First surprise, before anything else: it is **not world-space**. Yesterday's note called it
+"world-space, its own painter" and it is neither - `render/hud.js` draws it, `drawBossWarning`, name +
+`INCOMING` + `blurb`, and the *sentence* under the name was already fitted to the window with the reason
+written next to it ("a warning that runs off the edge explains nothing") while the name above it was painted
+at a fixed 46 px and never asked. Measured in a real browser: `THE ECLIPSE` 304 px, `THE WARDEN` 276,
+against a glass that can be 320 wide. Second defect in the same function: the name lands at `0.34` of the
+window's height, which at 320 px tall is inside the block of score, best, clock and gun.
+
+Fixed both in that one function: the name goes through the same `fitOneLine` (floor 30 px, because a
+headline that small is not a headline), and its *top* - not its baseline - is held below `VACUUM_AT`, the
+line `hud.js` already keeps "under the GUN line's baseline" for the same question one line further down. On
+a landscape phone (844x390, 640x320) that shifts the name down about 19 px, which is the whole difference
+between the clock being under the alarm and the two of them reading separately. At 1280x720 nothing moves,
+which is asserted rather than hoped.
+
+**Then the test did not bite, and that turned out to be the finding.** My first fit test used the Warden and
+passed even with the fit deleted. The reason: the headless canvas's `measureText` - whose own header claims
+it is "a little generous, on purpose, so that text which fits in here fits in a browser" - measures about
+**7% under** this sandbox's real Chromium. Measured both ways, same machine, same minute: 342 vs 367 px on a
+line of 600-weight card body text, 146 vs 156 on a card title, 258 vs 276 on a 46 px `THE WARDEN`. So every
+fit test in the suite is graded against a model that flatters the game by ~7%, and a fit that squeaks past
+with less than about a twentieth of slack can still overflow in a browser. The claim in
+`test/card-fit.test.mjs` is now written as intent-with-a-measurement-against-it rather than as a promise,
+and `test/boss-warning-fit.test.mjs` uses the Eclipse (stub 283 px, browser 304, usable 264) because it is
+the one name the model still catches. Worth a future session asking whether the stub should be recalibrated
+- it is a one-line change to the estimator with consequences through every fit test, so it wants its own
+session and a careful read of what starts failing.
+
+Also: three stages of one game, not three games - the harness boots once per process, and my first draft
+booted per test and died with "did not expose window.STARFALL". Staging a boss warning is `spawnTimer =
+Infinity`, `invuln = Infinity`, `bossIndex = i`, `elapsed = schedule[i].at - 0.05`, step; and the run has to
+be *launched* first or the clock never advances (both moves borrowed from `test/boss-art.test.mjs`).
+
+`tools/release.sh` failed once with a `strictEqual` and I could not say which check, because I piped it
+through `tail -3` and threw the diagnosis away; the retry ran every check again and released cleanly, and
+`git reflog` confirms the failed attempt left no partial commit. Lesson kept: never pipe the release script
+into `tail` when it is allowed to fail.
+
+Suite **2837 pass**, reference byte-identical at `74371`, released **v1.9.51** (160 releases on the shelf,
+shelf test green).
+
+**Next in this vein**: at 320x320 the award plates and `W A S D TO FLY` sit across the boss warning - all
+three want the same band of a very short window (seen today while staging). And the stub's 7% stinginess
+above, if the model should be recalibrated rather than documented.
