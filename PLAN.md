@@ -2244,12 +2244,41 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       about, so its shares are directions rather than numbers; and at five minutes the late kinds are simply not
       in the arena, which is correct for a pricing question and misleading for any other.
 
+      **The experiment has since been run as a probe and put back** (session 219). A body's `px` is where it stood
+      when the step began, so `x - px` is where it is actually going, and the ship's own step taken off that makes
+      a body merely keeping up with a fleeing ship read as what it is - nothing. Measured at the five-minute
+      window on both hands, then reverted; the reference run came back to 74,371 to the digit. Three answers:
+
+      - it does **not** dissolve the weaver - **4.80 → 4.30** on the careless hand, still far over one, so the
+        small fast bodies are at least partly what they look like;
+      - it does change **which** body is named: the darter takes the top row at **5.28**, above the weaver;
+      - and it strengthens the hand more than anything else here did - the aware hand's deaths inside five
+        minutes fell from **16 of 48 to 6**. That is the strongest case in this file for improving the yardstick
+        before tuning anything with it, and it is the number the whole-deck bill has to be weighed against.
+
+      The fourth thing it taught is the uncomfortable one. The **tank** went from 0.08 to **0.76** - nine deaths
+      where it had one - with nothing whatsoever changed about the tank. A killer index is a property of the hand
+      *and* the game together, not a constant of the game: whichever way a hand steers, some body ends up paying
+      for it. So any claim that a kind is over-lethal has to name the hand that measured it, and one hand's table
+      is a hypothesis rather than a verdict. The weaver survives that test and the drifter never was in question;
+      what happens next is a decision about the hand first and the balance second.
+
       One warning about the bill, reasoned rather than measured. The mark fix of session 217 was cheap because the
       pulsar arrives at 9m20s, so the five-minute pricing window never contained one and no card quote moved. A
       closing-speed term is the opposite case: the crowd dodge runs from the first second of every run, so a hand
       with one in it would re-baseline **every** quote in `balance.js`, five-minute rows included - the whole
       re-take, not a footnote. Do it once, deliberately, with the suite's expectations in mind (nothing stores the
       reference line, session 217), or do not do it at all; a half-retaken deck is the one state worse than either.
+
+- [ ] **Give the crowd dodge a closing-speed term - as a yardstick fix, judged as one.** The probe in the item
+      above (session 219, since reverted) showed what shipping it would buy: the aware hand's deaths inside five
+      minutes fall from **16 of 48 to 6**, which is a larger change to the measuring instrument than anything
+      else in this file has produced in weeks, and it makes every quote sharper rather than different. It is not a
+      balance change and should not be sold as one - the weaver stays over-lethal after it, so it settles no dial.
+      The price is the one written below that item: it runs from the first second of a run, so the whole deck of
+      quotes is retaken, not a footnote. Do it in one pass with the re-quote in the same session, or leave it
+      alone; and keep in mind what it moved while it was at it - the weaver barely, the tank ninefold - because
+      that is the shape of what a hand change does to a killer table.
 
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.

@@ -21363,3 +21363,37 @@ is, it is not a window artefact. What is left before a dial gets turned is the o
 closing-speed term in the crowd dodge - and its bill is written down too: unlike the mark fix, that change runs
 from the first second of every run, so it re-baselines the whole deck rather than a footnote. Suite at **2,754
 pass, 0 fail**; nothing shipped-side changed, so no release.
+
+### The closing-speed probe, run and put back
+
+The item asked whether the weaver's 4.5 was the hand's fault - `dodgeCrowd` pushes away from a body by how far
+away it is and never by how fast it is closing, though the same file models arrival time for a darter's lunge.
+Deciding that properly costs a whole-deck re-quote, so I did what I did with the mark: build it, measure it, put
+it back, and leave the numbers where the decision has to be made.
+
+A body's `px` is where it stood when the step began, so `x - px` is where it is going - and that reading is
+better than any intent field, because a weaver's wobble *is* its motion. Taking the ship's own step off the
+delta stops a body that is merely keeping up with a fleeing ship from reading as a threat. Twelve lines, in the
+prototype's own words so nobody mistakes it for a kept decision.
+
+| careless hand, 5m window | without | with the closing term |
+| --- | --- | --- |
+| weaver index | 4.80 | **4.30** |
+| darter index | 4.29 | **5.28** (now top) |
+| tank index | 0.08 | **0.76** |
+| deaths of 48 | 42 | 40 |
+
+And on the aware hand, whose runs mostly *survive* five minutes: deaths fell from **16 of 48 to 6**. That is the
+biggest single change to the measuring instrument this project has had in weeks - which is why it belongs in the
+hand on its own merits, and not smuggled into a balance argument.
+
+Two things I did not expect, both written into PLAN. The first is that the weaver **survives** the fix: 4.80 to
+4.30 is a dent, not a dismissal, so the small fast bodies are at least partly what they look like, and the darter
+takes over the top row instead. The second is the tank, 0.08 to 0.76 - nine deaths where it had one - with
+nothing at all changed about the tank. **A killer index belongs to the hand and the game together.** Whichever
+way a hand steers, some body ends up paying for it, so any "kind X is over-lethal" claim has to name the hand
+that measured it, and a single hand's table is a hypothesis rather than a verdict.
+
+Reverted and verified: reference run back to **74,371** to the digit, tree clean. The decision - ship the term
+as a yardstick fix and re-quote the deck in the same pass, or leave both alone - is now an item with its price
+and its payoff both stated, instead of a guess somebody has to make mid-session.
