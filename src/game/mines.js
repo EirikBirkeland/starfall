@@ -103,10 +103,15 @@ export function hasMines(world) {
  * is the honest answer while the ship is moving - a mine is what the ship drops out of its own
  * wake - and the nose is the honest answer when it is not, because "behind" only stops meaning
  * anything once the ship has stopped meaning a direction at all.
+ *
+ * The threshold is floored at none for the same reason `roadOf` in game/turret.js floors it: a
+ * negative `drifting` would call a standing ship a moving one, and dividing a zero velocity by its
+ * own zero speed is a direction that is nowhere. Neither number is reachable from the shipped table
+ * - see `tools/mutate.js --table upgrades`, session 228, 2026-12-06.
  */
 function falloutOf(ship, spec) {
   const speed = hypot(ship.vx, ship.vy);
-  if (speed > spec.drifting) return { x: -ship.vx / speed, y: -ship.vy / speed };
+  if (speed > Math.max(0, spec.drifting)) return { x: -ship.vx / speed, y: -ship.vy / speed };
   return { x: -Math.cos(ship.angle), y: -Math.sin(ship.angle) };
 }
 

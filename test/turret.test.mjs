@@ -531,3 +531,27 @@ test('a new run forgets whatever the last one planted', () => {
   assert.equal(field.turret.steps, 0);
   assert.equal(field.turret.wait, 0, 'and the next run\'s first crew is planted on its first step');
 });
+
+/**
+ * A planted gun has to be planted *somewhere*. `drifting` is the speed below which a ship counts as standing
+ * still, in which case the road is its nose rather than its velocity - and the crew is planted along the road
+ * by dividing that velocity by its own speed. Write the threshold as a negative number and a ship that is not
+ * moving passes for one that is: `0 / 0` becomes the way it was going, and the crew was planted at NaN until
+ * the grid refused to file it (a `tools/mutate.js --table upgrades` mutant, session 228, 2026-12-06). Floor
+ * the threshold at none and a row of `-1` says what it meant - any movement at all counts as movement.
+ */
+test('a threshold that flatters a standing ship still cannot plant a gun nowhere', () => {
+  const real = TURRET.drifting;
+  BALANCE.upgrades.turret.drifting = -1;
+  try {
+    const field = wearing(1);
+    runFor(field, 0.25);
+    const guns = standing(field);
+    assert.ok(guns.length > 0, 'a crew is planted the moment the line is taken');
+    for (const gun of guns) {
+      assert.ok(Number.isFinite(gun.x) && Number.isFinite(gun.y), `a gun was planted at ${gun.x},${gun.y}`);
+    }
+  } finally {
+    BALANCE.upgrades.turret.drifting = real;
+  }
+});

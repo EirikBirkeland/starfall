@@ -438,3 +438,27 @@ test('a new run forgets whatever the last one left lying around', () => {
   assert.equal(field.mines.blown, 0);
   assert.equal(field.mines.wait, 0);
 });
+
+/**
+ * The fallout goes back along the way the ship was going, and `drifting` is the speed below which the ship
+ * counts as standing still and "behind" becomes wherever its nose is not pointing. A negative threshold makes a
+ * standing ship a moving one and then divides its zero velocity by that same zero to find the direction, which
+ * is nowhere. `roadOf` in game/turret.js is the same arithmetic read the other way round and both floor the
+ * threshold at none now, so `-1` means what such a row can mean: any movement at all is movement. Found as a
+ * `tools/mutate.js --table upgrades` mutant, session 228, 2026-12-06.
+ */
+test('a row dropped by a standing ship is a row of mines, not a scatter of nowhere', () => {
+  const real = MINES.drifting;
+  BALANCE.upgrades.mines.drifting = -1;
+  try {
+    const field = wearing(1);
+    runUntil(field, (f) => f.mines.dropped > 0, 2000);
+    const laid = field.mines.laid.items.slice(0, field.mines.laid.count);
+    assert.ok(laid.length > 0, 'a standing ship still drops a row');
+    for (const mine of laid) {
+      assert.ok(Number.isFinite(mine.x) && Number.isFinite(mine.y), `a mine was laid at ${mine.x},${mine.y}`);
+    }
+  } finally {
+    BALANCE.upgrades.mines.drifting = real;
+  }
+});

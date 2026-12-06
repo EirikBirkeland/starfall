@@ -9,7 +9,8 @@
  *   that the sweep can still **see** (the control passes and the three known-bads are caught - the same control
  *   `--prove` runs, and the reason a sweep that reports "nothing" can be believed);
  *   that **the game still stands up to a sign flipped or a field emptied** in any of the three tables, which is
- *   what the sweep says as a whole today (326 mutants, none of them fatal, 51 degenerate rows, 2026-12-06);
+ *   what the sweep says as a whole today (326 mutants, none of them fatal, 51 degenerate rows, 2026-12-06), and
+ *     at full depth with `--fields all` (498 mutants, none fatal, 52 degenerate rows, 2026-12-06);
  *   and that it still **notices** a hull that is not a hull: bodies with no hull to their name cannot be shot or
  *   killed, and a sweep that stopped noticing that would quietly stop being worth running.
  *
@@ -89,7 +90,7 @@ test('a gun that cannot damage and a ship that cannot move are both named', () =
  * grants its own rank on the flight's first frame instead of waiting for the line to be dealt. `orbitals` is the
  * row that used to take the game down here - its drones are an array sized from `step * rank`, and a negative
  * step sized it to a length that cannot exist - and `damage` is the row that shows what a *soft* card mistake
- * looks like: the ship still flies, and its gun simply never hurt anything.
+ * looks like: the ship still flies, and after this card nothing in the arena can die.
  */
 test('a card that hands out a negative number is a card the game survives', () => {
   const ring = sampled.find((r) => r.table === 'upgrades' && r.row === 'orbitals');
@@ -97,6 +98,6 @@ test('a card that hands out a negative number is a card the game survives', () =
     'a negative drone count took the run down: ' + ring.notes.join(' '));
 
   const shares = sampled.find((r) => r.table === 'upgrades' && r.row === 'damage');
-  assert.equal(shares.kind, 'soft', shares.label + ' should read as a card that stopped the gun working');
-  assert.match(shares.notes.join(' '), /did no damage/);
+  assert.equal(shares.kind, 'soft', shares.label + ' should read as a card nothing can die after');
+  assert.match(shares.notes.join(' '), /nothing died/);
 });

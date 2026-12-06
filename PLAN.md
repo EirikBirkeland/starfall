@@ -2379,6 +2379,24 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       *some* warning, which is the assertion that caught a renamed `windup` in the bite-checks, along with a boss
       windup at 0.4 s and a spitter wind at 0.3 s.
 
+- [x] **The deck's own numbers, and two `drifting` thresholds that were not thresholds.** 2026-12-06: the sweep
+      gained `--fields all` - every number a row carries, rather than the handful each table names by default - and
+      the widest flight it can make is now **502 mutants, 498 flown, none fatal, 52 degenerate rows**
+      (`tools/mutate.js --table all --fields all --prove --seconds 8`). The deck's own numbers found a second real
+      one: `turret.drifting = -1` planted a crew at NaN and the grid refused to file it. `drifting` is the speed
+      below which a ship counts as standing still - below it the road is the ship's nose, above it the road is its
+      velocity divided by its own speed - and a negative threshold calls a standing ship a moving one and then
+      divides `0 / 0` to find out which way it was going. Both halves of that arithmetic are floored now, in
+      `roadOf` (`game/turret.js`) and in its mirror `falloutOf` (`game/mines.js`, which drops mines backwards along
+      the same road), and each file says why in its own comment: floored, a threshold of none or worse means what a
+      row like that can mean, which is that any movement at all counts. `test/turret.test.mjs` and
+      `test/mines.test.mjs` each fly the case and take the floor back out to prove it bites. A third finding is
+      worth writing down because it nearly was not believed: `burn.bite = -1` reports "nothing died", and the
+      reason is not a dead gun - `game/burn.js` reads `bite` as a share of a shot's damage, so a negative one
+      *heals* everything it burns and the ship's own damage is undone faster than it lands. The wording of that
+      finding used to be "the gun did no damage", which was the wrong explanation of a thing the tool had seen
+      correctly.
+
 - [x] **The sweep ranks up a card, so the deck gets mutants too.** The 22 lines in `BALANCE.upgrades` are the most
       edited numbers in the game and the sweep could not reach them: the bot answers a level-up from whatever three
       cards are dealt, so waiting for a specific line to show up would need a long flight per mutant and would still

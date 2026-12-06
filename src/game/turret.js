@@ -127,10 +127,16 @@ export function hasTurret(world) {
  * guns planted in front of it. This is `falloutOf` in game/mines.js read the other way round, and
  * for the same reason: the two words "the way I was going" mean one thing to a moving ship and
  * another to a standing one.
+ *
+ * The threshold is floored at none, because `drifting` is "how slow counts as standing still" and a
+ * negative one would count a ship that is not moving as moving - and then divide its velocity by zero
+ * to get a direction out of it, which is NaN. A row with `drifting: -1` is a mutant from
+ * `tools/mutate.js --table upgrades` (session 228, 2026-12-06), not a shipped number; floored, a
+ * threshold of none or worse simply means any movement at all counts.
  */
 function roadOf(ship, spec) {
   const speed = hypot(ship.vx, ship.vy);
-  if (speed > spec.drifting) return { x: ship.vx / speed, y: ship.vy / speed };
+  if (speed > Math.max(0, spec.drifting)) return { x: ship.vx / speed, y: ship.vy / speed };
   return { x: Math.cos(ship.angle), y: Math.sin(ship.angle) };
 }
 

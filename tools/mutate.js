@@ -4,7 +4,7 @@
 //   node tools/mutate.js                                    the whole body-table sweep: every kind, every field, two bad values
 //   node tools/mutate.js --table weapons                    the gun rows instead (or --table ships, upgrades, or all)
 //   node tools/mutate.js --kinds drifter,weaver             a few kinds of the body table
-//   node tools/mutate.js --fields hull,radius               a few fields
+//   node tools/mutate.js --fields hull,radius               a few fields (`--fields all` is every number a row has)
 //   node tools/mutate.js --values 0,-1                      which bad values to try
 //   node tools/mutate.js --seconds 20 --seed 20261006       a longer flight, a named seed
 //   node tools/mutate.js --prove                            rides a control and three known-bads on the end, to check the checker
@@ -85,12 +85,13 @@ export const TABLES = {
   // The deck. A card's whole effect is a rank number - `takeOffer` in game/upgrades.js does nothing else to the
   // run but `world.upgrades[id]++`, and every line's effect is derived from that number when it is used - so a
   // mutant of this table grants its own rank on the first frame rather than waiting for three cards to be dealt.
-  // `step`, the number each rank adds, is the field every line has; a line's own numbers are one `--fields` away.
-  // `ranks` is not mutated: a line with zero ranks is a line switched off, which is a content decision, and the
-  // grant path does not ask the row for it.
+  // `step`, the number each rank adds, is the field every line has; a line's own numbers are one `--fields all`
+  // away. `ranks` is never mutated: a line with zero ranks is a line switched off, which is a content decision
+  // rather than a mistake, and the grant path does not ask the row for it anyway.
   upgrades: {
     rows: BALANCE.upgrades,
     fields: ['step'],
+    skip: ['ranks'],
     rig: () => ({ ship: 'wisp', weapon: 'pulse' }),
     grant: true,
   },
@@ -276,11 +277,13 @@ function judgeFlight(report, run, mutant, opts) {
     report.kind = SOFT;
     report.notes.push('the ship never moved from where it started');
   } else if (table === 'upgrades' && run.stats.kills === 0) {
-    // A card is allowed to be bad at its job - that is what a build choice is - but a card that stops the ship's
-    // own gun from ever doing damage has broken something underneath the choice.
+    // A card is allowed to be bad at its job - that is what a build choice is - but a card after which nothing in
+    // the arena can die has broken something underneath the choice. It says "nothing died" rather than "the gun
+    // did no damage" because the two are not the same finding: a negative `burn.bite` leaves the gun firing
+    // happily and heals every body it burns instead (game/burn.js reads bite as a share of a shot's damage), so
+    // what the window measures is bodies surviving it, not bullets missing (session 228, 2026-12-06).
     report.kind = SOFT;
-    report.notes.push('the ship did no damage at all in ' + opts.seconds + 's with ' + mutant.row
-      + ' ranked up');
+    report.notes.push('nothing died in ' + opts.seconds + 's with ' + mutant.row + ' ranked up');
   }
 }
 
@@ -371,10 +374,17 @@ export function mutantsFor(opts) {
   for (const name of opts.tables) {
     const table = TABLES[name];
     const rows = opts.kinds && name === 'kinds' ? opts.kinds : Object.keys(table.rows);
-    const fields = opts.fields || table.fields;
+    // `--fields all` asks for every number a row carries, which is the wide sweep - the one that found the
+    // negative drone count and the two `drifting` thresholds (session 228). A table can name numbers it does
+    // not want read, and the deck's is `ranks`.
+    const every = opts.fields !== undefined && opts.fields.length === 1 && opts.fields[0] === 'all';
     for (const row of rows) {
       const rowValues = table.rows[row];
       if (rowValues === undefined || typeof rowValues !== 'object') continue;
+      const fields = every
+        ? Object.keys(rowValues).filter((f) => typeof rowValues[f] === 'number'
+          && !(table.skip || []).includes(f))
+        : opts.fields || table.fields;
       for (const field of fields) {
         if (!(field in rowValues)) continue;
         for (const value of opts.values) out.push({ table: name, row, field, value });

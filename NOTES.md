@@ -21799,3 +21799,53 @@ result, and neither is one that could not have run.
 Suite: **2777 pass, 0 fail** (+1 in `test/orbitals.test.mjs`, +1 in `test/mutants.test.mjs`). Owner-gated list
 unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by keyboard,
 real-GPU plate.
+
+## Session 228 - the deck's own numbers, and two `drifting` thresholds that were not thresholds
+
+Followed session 227's deck sweep with the obvious question - the lines carry far more numbers than `step` - and
+found that pasting 40 field names into `--fields` was the wrong shape of tool. Added **`--fields all`**: every
+number a row carries, with a per-table `skip` list for numbers a sweep should not read (the deck's is `ranks`,
+because a line with zero ranks is a line switched off, and the grant path never asks the row).
+
+**That caught something about my own hand-written list.** The 40-name list from earlier today had been mutating
+four *object* fields as if they were numbers - `orbitals.bite`, `nova.bite`, `tether.bite`, `ricochet.turn` are
+sub-specs (`bite: { count, speed, life, spread }`) in those rows, and a name list does not care that the thing it
+landed on is not a number. `mutantsFor` only checks that the field *is in* the row, so it blithely set a whole
+sub-spec to `-1`. Nothing crashed, which is its own small fact, but those eight flights were asking a type
+question, not a number question. `--fields all` filters on `typeof === 'number'` per row, which is what "every
+number a row has" has always meant.
+
+**The deepest measurement the sweep can make, today: 502 mutants, 498 flown, 0 fatal, 52 degenerate rows**
+(`node tools/mutate.js --table all --fields all --prove --seconds 8`, checker proven in the same boot). The
+default sweep - the handful of fields each table names - stays at 326 / 0 / 51. `test/mutants.test.mjs`'s header
+now quotes both, so the two numbers cannot be confused for each other later.
+
+**Two real floors came out of the deck's own numbers.** `turret.drifting = -1` put a planted crew at NaN and
+`core/grid.js` refused to file it. `drifting` is not a speed the turret sails at; it is the speed *below which the
+ship counts as standing still*, above which the road is `velocity / speed` and below which the road is the ship's
+nose. A negative threshold makes a stationary ship a moving one, and `0 / 0` is then the direction it was heading.
+`game/turret.js`'s `roadOf` and `game/mines.js`'s `falloutOf` are deliberate mirror images (mines drop backwards
+along the same road) and both had the same hole, so both now read `speed > Math.max(0, spec.drifting)` and both
+say why in their own comments. Floored, a row of `-1` means the only thing such a row can mean: any movement at
+all counts as movement. `test/turret.test.mjs` and `test/mines.test.mjs` each fly the case with the threshold set
+to `-1` and assert that what got planted or dropped has a place; take the floor out and both fail, which I ran
+before committing.
+
+**A finding that needed measuring before I believed it: `burn.bite = -1` says "nothing died".** The obvious guess
+was a false positive at a short window. It is not: `game/burn.js` computes a burn tick as `bullets.damage *
+gainOf(damage) * flameOf * bite`, so a negative `bite` *heals* whatever is burning, and in 8 seconds the ship's
+own damage is being undone faster than it lands. The gun fires (the flight shows shots in the air); nothing dies.
+That is why the sweep's upgrades note now reads "nothing died in Ns with X ranked up" rather than "the gun did no
+damage" - the old wording was a wrong explanation of a thing the tool had seen correctly, and a note is the only
+thing a future session has to go on.
+
+**Housekeeping on the ride-out list.** Five shipped-code changes are now sitting unreleased, all of them
+correctness-only, all unreachable from the shipped tables, and the reference run has not moved from `74371`
+across every one of them: the `render/indicators.js` skip of a body with no position (224), the `player.js`
+steering clamp on a negative `maxSpeed` (225), `countOf` answering a count as a countable number (227), and
+today's `roadOf` and `falloutOf` floors. They should be named, not silently bundled, in the next release note that
+carries something a player can see.
+
+Suite: **2779 pass, 0 fail** (+1 in each of `test/turret.test.mjs` and `test/mines.test.mjs`). Owner-gated list
+unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by keyboard,
+real-GPU plate.
