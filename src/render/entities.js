@@ -16,7 +16,7 @@ import { hitFlash } from './flash.js';
 import { onScreen } from './camera.js';
 import {
   aimProgress, beamHalfWidth, blastPressure, blastRadius, isAiming, isLocking, isLunging,
-  isMarking, isSpitting, lungeReach,
+  isSpitting, lungeReach, markOf,
 } from '../game/kinds.js';
 import {
   isBossBody, isBossPart, armedCount, bossTint, callAngle, callBody, callCount, callProgress,
@@ -710,15 +710,16 @@ export function drawBlastZones(ctx, list, alpha) {
     const enemy = list[i];
     // A pulsar's mark is a zone at the place it recorded, not around itself. It is drawn from the
     // same dashed grammar as a bomber's circle, because it is the same promise: the circle is where
-    // the blast lands.
-    const pulse = enemy.kind.stats.pulse;
-    if (pulse !== undefined && isMarking(enemy)) {
-      const radius = pulse.blast.radius;
-      const markX = enemy.dirX;
-      const markY = enemy.dirY;
+    // the blast lands - and it is read out of `markOf`, so this light and the blast that follows it
+    // cannot disagree about where the place is or how wide it is.
+    const mark = markOf(enemy);
+    if (mark !== null) {
+      const radius = mark.reach;
+      const markX = mark.x;
+      const markY = mark.y;
       if (!onScreen(markX, markY, radius + ZONE_ROOM)) continue;
-      const progress = enemy.stageTime > 0 ? 1 - enemy.timer / enemy.stageTime : 1;
-      const light = 0.45 + 0.55 * clamp(progress, 0, 1);
+      const progress = mark.progress;
+      const light = 0.45 + 0.55 * progress;
       ctx.save();
       const was = ctx.globalAlpha;
       ctx.setLineDash(ZONE_DASH);

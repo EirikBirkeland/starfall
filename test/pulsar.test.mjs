@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { bootGame } from '../tools/headless/harness.js';
 import { BALANCE } from '../src/game/balance.js';
-import { makeEnemy } from '../src/game/kinds.js';
+import { makeEnemy, markOf } from '../src/game/kinds.js';
+import { drawBlastZones } from '../src/render/entities.js';
+import { camera } from '../src/render/camera.js';
 import { stepWorld } from '../src/game/world.js';
 import { STATE } from '../src/game/state.js';
 import { causeWords, endingWords } from '../src/game/tally.js';
@@ -17,6 +19,24 @@ import { causeWords, endingWords } from '../src/game/tally.js';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STEP = BALANCE.sim.step;
 const PULSE = BALANCE.kinds.pulsar.pulse;
+const ARENA = BALANCE.arena;
+
+/**
+ * A 2D context that keeps what was asked of it. The only drawing that matters here is the circles, and
+ * the only facts about them are where, how wide, and how bright - so this keeps those three and throws
+ * the rest away. `globalAlpha` is read at the moment of each arc, which is how brightness is compared.
+ */
+function record(arcs) {
+  let alpha = 1;
+  return new Proxy({}, {
+    get: (t, k) => {
+      if (k === 'globalAlpha') return alpha;
+      if (k === 'arc') return (x, y, r) => arcs.push({ x, y, r, alpha });
+      return () => {};
+    },
+    set: (t, k, v) => { if (k === 'globalAlpha') alpha = v; return true; },
+  });
+}
 const game = await bootGame({ root: ROOT, seed: 37 });
 const world = game.world;
 
@@ -146,4 +166,72 @@ test('it arrives at its own minute, not before', () => {
   assert.ok(stats.cost <= BALANCE.waves.waveMinPoints, 'a wave can afford one');
   const list = Object.values(BALANCE.kinds);
   assert.ok(stats.score <= Math.max(...list.map((kind) => kind.score)), 'it is worth what a body of its size is');
+});
+
+test('markOf is one promise told once: the place, the reach, and how far the fuse has run', () => {
+  // Three readers want this - the light drawn on the floor, the bot that has to leave the place, and
+  // these tests - and there is nothing to stop any of them from keeping their own copy of the number
+  // except that this exists. So it is asserted against the row the blast itself is paid from.
+  clear();
+  const body = makeEnemy(world, 'pulsar', 300, 400);
+  world.enemies.push(body);
+  assert.equal(markOf(body), null, 'a body that has promised nothing has no mark to read');
+
+  step();                                    // the first beat stamps where the ship was standing
+  const fresh = markOf(body);
+  assert.ok(fresh !== null, 'it is readable the moment it is stamped');
+  assert.equal(fresh.x, world.player.x, 'at the place on the floor, not at the body');
+  assert.equal(fresh.y, world.player.y);
+  assert.equal(fresh.reach, PULSE.blast.radius, 'the reach is the balance row the blast pays from');
+  assert.ok(fresh.progress < 0.1, `a fresh fuse has barely run: ${fresh.progress}`);
+
+  holdFor(PULSE.warn * 0.5);
+  const half = markOf(body).progress;
+  assert.ok(half > 0.4 && half < 1, `half way down the fuse reads half way: ${half}`);
+
+  // The step before it lands carries the countdown to the *next* mark, which would read as no urgency
+  // at all, so the accessor has to call this what it is: the end of the fuse.
+  body.stage = 'ready';
+  assert.equal(markOf(body).progress, 1, 'ready is the last step of this promise, not the start of the next');
+
+  assert.equal(markOf(makeEnemy(world, 'drifter', 100, 100)), null, 'a kind with no pulse has nothing to promise');
+});
+
+test('the circle on the floor is drawn where the promise was made, and brightest as it lands', () => {
+  // The renderer used to work the mark out for itself - the place off `dirX/dirY`, the width off the
+  // stats row, the brightness off `1 - timer / stageTime` - and the third of those was wrong for one
+  // step out of every beat: a `ready` mark carries the countdown to the *next* mark, so its own
+  // arithmetic came out negative, was clamped, and the circle went faint on the very step the blast
+  // fell. Now all three come out of `markOf`, and this is the step that says so.
+  clear();
+  const body = makeEnemy(world, 'pulsar', 300, 400);
+  world.enemies.push(body);
+  step();                                       // it stamps the ship's place and starts the fuse
+  const mark = markOf(body);
+
+  camera.w = ARENA.w;                            // the renderer culls against a camera it owns
+  camera.h = ARENA.h;
+  camera.x = 0;
+  camera.y = 0;
+
+  const drawn = () => {
+    const arcs = [];
+    drawBlastZones(record(arcs), world.enemies, 1);
+    return arcs;
+  };
+  const fresh = drawn();
+  assert.ok(fresh.length > 0, 'the promised place is drawn at all');
+  assert.ok(fresh.every((a) => Math.abs(a.x - mark.x) < 0.001 && Math.abs(a.y - mark.y) < 0.001),
+    'every stroke of it is at the place on the floor, not at the body that drew it');
+  assert.ok(fresh.some((a) => Math.abs(a.r - mark.reach) < 0.001),
+    'and as wide as the blast that will land there');
+
+  body.stage = 'ready';                          // the last step before it falls
+  const last = drawn();
+  assert.ok(last.length > 0, 'a mark one step from landing is still drawn');
+  assert.ok(last[0].alpha > fresh[0].alpha,
+    `and it is brighter than when it was stamped, not faint: ${last[0].alpha} against ${fresh[0].alpha}`);
+
+  body.stage = '';                               // and once it has been paid, nothing is promised
+  assert.equal(drawn().length, 0, 'a pulsar with no mark draws no zone');
 });

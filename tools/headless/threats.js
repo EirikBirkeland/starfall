@@ -37,6 +37,7 @@ import {
   isLunging,
   isSpitting,
   lungeReach,
+  markOf,
 } from '../../src/game/kinds.js';
 import { TAU } from '../../src/core/math.js';
 import {
@@ -58,6 +59,8 @@ import {
  *   beamRoom / beamClear   the same pair again for a sniper's lock, which is a band
  *                   rather than a line and has no far end to it
  *   blastRoom       how far outside a bomber's circle it stands
+ *   markRoom / markWeight   the same pair for a pulsar's mark: a circle promised at a *place* on
+ *                   the floor, dodged by leaving the place and not by ducking the body that drew it
  *   wallRoom        how far off the edge of the world it tries to stay
  *   calm            where the whole sum stops counting as a threat at all
  *   idleWeight      the share of a threat's weight that survives when it is nowhere
@@ -99,6 +102,12 @@ export const SKILL = {
   fanWeight: 3.2,
   blastRoom: 40,
   blastWeight: 1,
+  // Measured on 48 aware seeds, not guessed (session 216): before either existed the pulsar was 41%
+  // of that hand's deaths - the ceiling's own limit is 40 - because nothing here could see a fuse
+  // burning under the ship. With them: 39%, deaths 41 -> 36 of 48, and the runs that beat the whole
+  // schedule 6 -> 11. Wider than the bomber's room because the mark does not move with the ship.
+  markRoom: 36,
+  markWeight: 1.4,
   wallRoom: 130,
   wallWeight: 0.7,
   calm: 0.06,
@@ -313,6 +322,36 @@ function telegraphed(world, avoid, enemy, dist) {
   if (blast > 0 && dist < blast + SKILL.blastRoom) {
     addPush(avoid, (ship.x - enemy.x) / dist, (ship.y - enemy.y) / dist,
       SKILL.blastWeight * (1 + blastPressure(enemy)));
+  }
+
+  // And the fifth promise, which is the only one not attached to the body that drew it: a pulsar
+  // stamps the ground the ship was standing on, holds still while the fuse runs, and the blast lands
+  // at that place whether the ship is still there or not. So this is the one threat the bot has to
+  // answer by *leaving a place* rather than by ducking a thing - and the urgency is the fuse, out of
+  // the same `markOf` the renderer paints the circle from, so what is dodged is what is shown.
+  const mark = markOf(enemy);
+  if (mark !== null) {
+    const offX = ship.x - mark.x;
+    const offY = ship.y - mark.y;
+    const fromMark = Math.hypot(offX, offY);
+    if (fromMark < mark.reach + SKILL.markRoom) {
+      // Which way out: straight off the radius - except at the dead centre, which is where every mark
+      // begins, since it is stamped on the ship's own place. There is no way out along a radius of
+      // nothing, so come away from the body that drew it instead, and failing that go anywhere: one
+      // step off centre and the next frame has a real way out. The fuse is 0.9 s and the ship clears
+      // a hundred and sixty px before it runs, so deciding late costs nothing. Note that the *distance*
+      // stays the distance to the place throughout - it is the place that is dangerous, not the body.
+      let outX = offX;
+      let outY = offY;
+      let out = fromMark;
+      if (out < 1) {
+        outX = ship.x - enemy.x;
+        outY = ship.y - enemy.y;
+        out = Math.hypot(outX, outY);
+        if (out < 1) { outX = 1; outY = 0; out = 1; }
+      }
+      addPush(avoid, outX / out, outY / out, SKILL.markWeight * (0.5 + mark.progress));
+    }
   }
 }
 

@@ -21153,3 +21153,53 @@ reach from the balance row through a `markOf(enemy)` predicate instead of a hard
 `SKILL` numbers the way session 114 measured the dash habit rather than guessing `markRoom: 36, markWeight:
 1.4`; and update the stored reference line wherever the suite holds it. The PLAN item now carries all of that
 plus this table, so the session that does it is doing decisions, not archaeology.
+
+---
+
+## Session 217 - taught the hand to see the mark, and it paid for itself three times over
+
+Last session ended with a priced but unpaid diagnosis: the aware bot could not see a PULSAR mark, so the
+arc's ceiling was measuring the tool. I had written that it deserved its own session. Having priced it, the
+reasons for waiting turned out to be void - nothing stores the reference line, and the pricing window cannot
+contain a pulsar - so this is that session, and it was worth doing in one piece.
+
+**What shipped.** `kinds.js` exports `markOf(enemy)`: the promised place, the reach read out of the balance
+row, and how far the fuse has run, or `null`. `isMarking` is deleted rather than kept beside it, because the
+suite's dead-export guard said so and because it was right - one accessor telling the whole truth beats two
+each telling half. `render/entities.js` draws the circle off `markOf`. `tools/headless/threats.js` has the
+threat, with `markRoom: 36, markWeight: 1.4`, measured on the arc and written down where they sit rather
+than left as unexplained constants.
+
+**Three things only writing it properly caught.** The prototype's version of the dodge did nothing at all in
+the commonest case: a mark is stamped on the ship's own place, so the radius out to the ship is *nothing*
+exactly when a way out is most wanted, and my first version skipped the threat whenever the arithmetic
+degenerated. The test found it by asserting the boring thing - that a ship dead centre still has somewhere
+to go - and it turned the reference run again (74,214 → 74,371) because it is the case that actually happens.
+The second was the guard itself: `isMarking` became a dead export the moment the renderer stopped calling it,
+which is a test doing exactly what a hygiene test is for. The third is the one players could see, if they
+watched a pulsar for eleven minutes: the old draw code worked brightness out as `1 - timer / stageTime`, and
+a `ready` mark carries the countdown to the *next* mark, so the number came out negative, was clamped to
+zero, and **the circle drew faint on the very frame the blast fell** - the one frame the tell exists for.
+`markOf` calls that step what it is, and the test proves the old arithmetic fails it (0.18 against 0.18,
+identical, when the old line is put back).
+
+**What moves, and what does not.** Reference run `73,953 → 74,371` (+0.6%, same level, same build, same
+hull), repeating byte-identically. Five-minute rows are **byte-identical** - same `mines` row, 8 seeds,
+aware hand: `34,694 / 1.156x / 16,382 / 1.224x / 21.2 (62%)` before and after, to the digit, because the
+kind arrives at 560 s and `--seconds 300` cannot contain one. That is the standing pricing rule holding, and
+it is why the deck did not need retaking. The long window moves a lot: same row at the tool's 900 s default
+went **3 of 8 alive → 8 of 8**, dealt 0.898x → 0.979x, free 1.207x → 1.025x.
+
+**A thing I wrote down wrong, corrected in place.** Last session's PLAN note said "no card quote moves" and I
+checked it this time instead of leaving it: four comments in `balance.js` still quote `--seconds 900`, and
+those numbers cannot be reproduced with today's hand. Two of the four are the `pierce` nulls; the other two
+say out loud in their own text that they were taken before the five-minute rule, with the newer reading
+alongside, so nothing recorded is now lying - but the note said it as a certainty and it was only true of the
+window, not of the file. That is the second time this week a number I had written as settled was a claim about
+a window I had not re-read.
+
+**No release, deliberately.** The shipped delta is one frame per pulse of a late-game tell plus internals and
+tools; the simulation is byte-for-byte the same game and the only visible change is that a circle stays bright
+for a sixtieth of a second where it used to gutter. That is correctness, not feel, and it should ride out with
+the next change that players can actually notice rather than cost a release on its own. Suite is at **2,745
+pass, 0 fail** (three tests added).

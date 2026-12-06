@@ -890,9 +890,24 @@ export function isLunging(enemy) {
   return enemy.stage === LUNGING;
 }
 
-/** Is a spitter winding one up right now - i.e. should its mouth be lighting up. */
-export function isMarking(enemy) {
-  return enemy.stage === MARKING || enemy.stage === READY;
+/**
+ * The ground a pulsar has promised, or `null` for a body that has not: the place, how wide the
+ * blast will be, and how far its fuse has run - the three facts a body standing on the mark needs,
+ * and the only way anything outside this file asks about a mark.
+ *
+ * `dirX/dirY` hold the marked place while the mark stands (see `walksPulsing`), and the reach is
+ * read from the balance row, so the light drawn on the floor, the blast that pays it, and anything
+ * dodging between the two are agreeing about one number instead of keeping three opinions. A
+ * `ready` mark is one step from landing, which is the end of a fuse and not the start of the next
+ * one: the countdown it carries is the wait to the *next* mark, and would read as no urgency at all.
+ */
+export function markOf(enemy) {
+  if (enemy.stage !== MARKING && enemy.stage !== READY) return null;
+  const pulse = statsOf(enemy).pulse;
+  if (pulse === undefined) return null;
+  const span = enemy.stageTime > 0 ? enemy.stageTime : 1;
+  const run = enemy.stage === READY ? 1 : Math.max(0, Math.min(1, 1 - enemy.timer / span));
+  return { x: enemy.dirX, y: enemy.dirY, reach: pulse.blast.radius, progress: run };
 }
 
 /** Is a spitter winding one up right now - i.e. should its mouth be lighting up. */

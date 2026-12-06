@@ -776,3 +776,45 @@ test('a ship standing where the door came to rest is left alone', () => {
   assert.ok(calm.pressure < 0.01,
     'a ship in the door it walked to was being shoved: ' + calm.pressure);
 });
+
+test('a place promised on the floor is walked off, and a floor that is clear is not flinched at', () => {
+  // The pulsar's mark is the one threat in the game that is not attached to the body that drew it:
+  // a circle at a *place*, answered by leaving the place rather than by ducking a thing. The reach
+  // comes out of the balance row through `markOf`, and the weights were measured on 48 aware seeds
+  // (session 216) rather than guessed - before them the pulsar took 41% of that hand's deaths
+  // against a 40% ceiling, because none of this could see a fuse burning under the ship.
+  const pulse = BALANCE.kinds.pulsar.pulse;
+  const field = parked();
+  const ship = field.player;
+  const pulsar = at(field, 'pulsar', C.x - 300, C.y);
+  pulsar.speed = 0;
+  pulsar.stage = 'mark';
+  pulsar.dirX = ship.x;
+  pulsar.dirY = ship.y;
+  pulsar.stageTime = pulse.warn;
+  pulsar.timer = pulse.warn;
+
+  const stamped = escapeDirection(field);
+  assert.ok(stamped.pressure >= SKILL.calm, `dead centre on a fresh mark is a threat: ${stamped.pressure}`);
+  assert.ok(Number.isFinite(stamped.x) && Number.isFinite(stamped.y)
+    && Math.hypot(stamped.x, stamped.y) > 0.5,
+    `and there is still a way out from the exact centre, which is where every mark begins: ${stamped.x},${stamped.y}`);
+
+  // Louder as the fuse runs out, for the same reason a bomber's ring brightens: a threat that grows
+  // is worth trading other things away for.
+  pulsar.timer = pulse.warn * 0.25;
+  assert.ok(escapeDirection(field).pressure > stamped.pressure,
+    'a mark about to land is shouted about louder than one just stamped');
+
+  // And a ship already outside the circle has nothing to say about it. The mark does not chase.
+  const clear = parked();
+  const elsewhere = at(clear, 'pulsar', C.x - 300, C.y);
+  elsewhere.speed = 0;
+  elsewhere.stage = 'mark';
+  elsewhere.dirX = C.x - (pulse.blast.radius + SKILL.markRoom + 40);
+  elsewhere.dirY = C.y;
+  elsewhere.stageTime = pulse.warn;
+  elsewhere.timer = 0;
+  assert.equal(escapeDirection(clear).pressure, 0,
+    'a promise kept about somewhere else is no threat at all');
+});

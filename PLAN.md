@@ -2121,7 +2121,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
       Session 208, NOTES.
 
-- [ ] **Teach the bot to see the PULSAR's mark - and then pay for the re-baseline.** The arc's ceiling
+- [x] **Teach the bot to see the PULSAR's mark - and then pay for the re-baseline.** The arc's ceiling
       ("no one kind is the whole game", PLAN 10) is read on the careless hand, where it passes: WEAVER widest
       at 37%. Read it on the thinking hand and it **fails at PULSAR, 41% of deaths** - 17 of the 41 aware
       deaths on seeds 1-48, median death 8m16s, six runs winning the schedule (session 216, NOTES). Every
@@ -2138,17 +2138,32 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       re-baselines quotes across the whole deck. That is a session of its own, deliberately, and not a side
       effect of a diagnosis.
 
-      **The cost is measured now, and it is cheap** (session 216: the threat was prototyped in
-      `threats.js`, measured, and taken back out). The reference run moves **73,953 → 74,214** - +0.35%, same
-      level, same build - because the pulsar arrives at 560 s and a ten-minute reference run hardly meets it,
-      and the deck is priced at five minutes, where the kind cannot appear at all, so **no card quote moves**.
-      What does move is anything read on a long window: on 48 aware seeds the deaths go **41 → 36**, the
-      schedule wins **6 → 11**, and the ceiling goes from **41% FAIL to 39% PASS** with PULSAR still top of
-      the killer table. Note what that middle number says about the *game*: the late game is more winnable
-      than session 139 recorded, and it was the hand that was blind, not the arena that was cruel. Three
-      things the prototype skipped and the fix must not: a `markOf(enemy)` predicate in `kinds.js` so the reach
-      comes from the balance row and not a hardcoded 96; the two new `SKILL` numbers measured the way session
-      114 measured the dash habit, not guessed at; and the stored reference line updated wherever it is held.
+      **It is done, and the cost was smaller than feared but not zero** (session 216 priced it with a throwaway
+      prototype; session 217 shipped it). Three facts came out of measuring rather than guessing. First, the
+      reference run moves **73,953 → 74,371** - +0.6%, same level, same build, same hull - and *nothing stores
+      that line*: it lives in prose in this file and in `NOTES.md`, so no expectation had to be chased down. The
+      version that only moved 74,214 was the prototype's own bug, caught by the test in the end - see below.
+      Second, five-minute rows are **byte-identical**, which is the important one: the pulsar arrives at 560 s,
+      so `--seconds 300` cannot contain one, and the standing pricing rule from session 208 means the deck's
+      quotes did not need retaking. Third - and this is where the earlier draft of this note was wrong - the
+      long window moves a lot: the same `mines` row at its default 900 s went from **3 of 8 seeds alive** to
+      **8 of 8**, dealt 0.898x → 0.979x, free 1.207x → 1.025x, because a fifteen-minute run is where pulsars
+      live. Four comments in `balance.js` still quote that window, and each of them already says out loud that
+      it was taken before the five-minute rule, so nothing recorded is now lying; but nobody should try to
+      reproduce those four numbers with today's hand, because they cannot.
+
+      What shipped is not the twelve-line prototype. `kinds.js` now exports **`markOf(enemy)`** - the place, the
+      reach read out of the balance row, and how far the fuse has run - and `isMarking` is gone, since one
+      accessor saying the whole thing beat two saying half of it. `render/entities.js` draws the circle off
+      `markOf` instead of working it out again, which turned out to be a **real visual bug fixed on the way**:
+      the old arithmetic was `1 - timer / stageTime`, and a `ready` mark carries the countdown to the *next*
+      mark, so that number came out negative, was clamped, and the circle drew **faint on the very step the
+      blast fell** - the one moment the tell matters most. The threat itself lives in `threats.js` with two new
+      `SKILL` numbers (`markRoom` 36, `markWeight` 1.4, measured on the 48-seed arc and written down where they
+      sit), and dead centre is handled: a mark is stamped on the ship's own place, so the radius is nothing
+      exactly when the ship most wants a way out, and the dodge falls back on coming away from the body that
+      drew it. Two tests guard all of it - `markOf` against the balance row, and the drawn circle against the
+      promise, including the faintness regression, which fails when the old arithmetic is put back.
 
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
