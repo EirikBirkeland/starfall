@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.53",
+    "date": "2026-12-06",
+    "released": "2026-12-06T12:46:08.162Z",
+    "summary": "award plates step past a boss warning instead of painting over it, so the alarm that says 'move' is never buried",
+    "added": 78,
+    "removed": 4,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.52",
     "date": "2026-12-06",
     "released": "2026-12-06T12:30:42.281Z",
