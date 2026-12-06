@@ -473,22 +473,33 @@ function drawSynergyPlate(ctx, tab, card) {
  * Laid out as one line and measured as one line, because the words are the parents' own names and no
  * constant can know how wide they are: the size comes off the same ladder every other line on the
  * card uses, so this cannot be the one thing that walks off the edge.
+ *
+ * And when the ladder runs out, the receipt goes before the names. The ladder bottoms out at eight
+ * pixels (`px`) long before the narrowest card is satisfied: a 320 px window - the size the frame
+ * refuses to report anything under - lays three cards 76 px wide, and the row was measured painting
+ * 2.3 to 6.8 px past its card on each side (6 Dec 2026, the three synergy tables at 320x320 and
+ * 320x480, the overshoot worst on `CHILL 3 + DAMAGE 3`). The rank numbers are a thing the run has
+ * already proven; the names are the thing the card is made of. So a row that still will not fit is
+ * drawn as `BURN + CHILL`, and only then allowed near the edge of its card.
  */
 function drawNeeds(ctx, id, cx, y, widest, w) {
   const needs = needsOf(id);
   shrinkToFit(ctx, {
     size: px(w * MARKS_SIZE), minSize: px(w * MARKS_FLOOR), fontFor: (each) => font(700, each),
   }, () => needsWidth(ctx, needs) <= widest);
+  // Whether the depths still fit at the size the ladder settled on.
+  const receipt = needsWidth(ctx, needs) <= widest;
   const parts = needs.map((need) => {
     const parent = lineOf(need.line);
+    const text = receipt ? parent.name + ' ' + need.rank : parent.name;
     return {
-      text: parent.name + ' ' + need.rank,
+      text: text,
       tint: tintOf(parent.icon),
-      width: widthOf(ctx, parent.name + ' ' + need.rank),
+      width: widthOf(ctx, text),
     };
   });
   const plus = widthOf(ctx, NEEDS_PLUS);
-  const total = needsWidth(ctx, needs);
+  const total = parts.reduce((sum, part) => sum + part.width, 0) + plus * (parts.length - 1);
 
   // Measured and laid out from the middle, because nothing knows how wide the words are.
   let at = cx - total / 2;

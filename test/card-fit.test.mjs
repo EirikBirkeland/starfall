@@ -33,7 +33,9 @@ const world = game.world;
 const ctx = game.context;
 const ELLIPSIS = '\u2026';
 const WIDE = [1280, 720];
-const SMALLS = [[560, 400], [420, 320], [390, 844], [844, 390]];
+// Down to the size the frame itself refuses to go under: `render/canvas.js` will not report a window
+// narrower than 320 px, so if the rack cannot live there, nobody can hand the game a smaller one to try.
+const SMALLS = [[560, 400], [420, 320], [320, 320], [390, 844], [844, 390]];
 
 /** A font string for the tests that measure by hand. */
 const fontFor = (size) => '600 ' + size + 'px "Segoe UI", system-ui, sans-serif';
@@ -201,6 +203,46 @@ test('a small window shrinks the type instead of overflowing the card', () => {
     for (const table of tables()) {
       assert.deepEqual(checked(table, W, H), [], W + 'x' + H + ' ' + table.join(', '));
     }
+  }
+});
+
+/** The words a synergy rack paints in a W x H window, depths included or not. */
+function needsWordsAt(W, H) {
+  return paint(['thermalShock', 'kindling', 'frostbite'], W, H).map((word) => word.text);
+}
+
+test('a synergy names both parents at every size, and drops the depths before the edge', () => {
+  const roomy = needsWordsAt(1280, 720);
+  for (const word of ['BURN 3', 'CHILL 3', 'LEECH 3', 'DAMAGE 3']) {
+    assert.ok(roomy.includes(word), 'a card with room shows the depth it needs: ' + roomy.join(' | '));
+  }
+
+  // A 320 px window lays three cards 76 px wide, and the row overshoots even at eight-pixel type - so
+  // the depths go and the names stay. Measured, not assumed: 2.3 px to 6.8 px per side over the card.
+  const tight = needsWordsAt(320, 320);
+  for (const name of ['BURN', 'CHILL', 'LEECH', 'DAMAGE']) {
+    assert.ok(tight.includes(name), 'both parents are still named on a 76 px card: ' + tight.join(' | '));
+  }
+  assert.ok(!tight.some((word) => /^[A-Z]+ 3$/.test(word)),
+    'and it is the rank numbers that gave way, not the parents: ' + tight.join(' | '));
+});
+
+test('the rack and the row of asks under it stay inside the window it was given', () => {
+  // Every word inside its card is half the promise. The other half is that the cards and the row of
+  // asks under them are on the glass at all, which nothing else here checks - and a narrow, short
+  // window is exactly where two rows of cards would push the asks off the bottom.
+  for (const [W, H] of [[320, 320], [320, 390], [320, 480], [320, 560], [360, 320], [420, 320],
+    [480, 320], [390, 844], [844, 390], [1280, 720]]) {
+    game.setViewport(W, H);
+    const cards = cardLayout(3, W, H).cards;
+    const row = askLayout(W, H);
+    const top = cards[0].y;
+    const bottom = cards[cards.length - 1].y + cards[cards.length - 1].h;
+    assert.ok(top >= 0, W + 'x' + H + ': the top card starts off the glass at ' + top.toFixed(1));
+    assert.ok(bottom + row.reroll.h + 8 <= H,
+      W + 'x' + H + ': the cards end at ' + bottom.toFixed(1) + ', and the asks need '
+      + (bottom + 8).toFixed(1) + '..' + (bottom + 8 + row.reroll.h).toFixed(1)
+      + ' in a window ' + H + ' tall');
   }
 });
 

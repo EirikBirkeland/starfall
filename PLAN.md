@@ -3672,3 +3672,30 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       meant for a real window - sits across the HUD's clock row. It is the same class of problem (type sized
       for a desktop in a window the size of a stamp) and the next small-window pass should take the banners
       in the same breath; the HUD row is the part that was running off the glass entirely.
+
+- [x] **A synergy card says what it is made of at every size the game will accept.** Yesterday's HUD fix
+      established the frame's floor - `render/canvas.js` will not report a window under 320 px a side - and
+      said the next pass should take the banners in the same breath. Taking that breath started with the
+      rack, because the fit tests had never been asked about the floor: their smallest window was 420x320.
+      Adding `320x320` to the list found it immediately. A 320 px window lays **three cards 76 px wide**
+      (the two-across rule needs the height as well as the width, and a 320-tall window does not have it),
+      and the line a synergy wears instead of rank pips - `BURN 3 + CHILL 3` - ran **2.3 to 6.8 px past its
+      card on each side**, worst on `CHILL 3 + DAMAGE 3`. Nothing was shrinking: that row is already on the
+      same ladder every other line uses, and its ladder bottoms out at the eight-pixel type floor long
+      before a 76 px card is satisfied. Everything from 360 px up was, and is, clean at every height.
+
+      What gives is the **depths, not the parents**. A synergy is dealt only once the run has earned it
+      (`game/upgrades.js`), so by the time the card is on the table the numbers are a receipt and not a
+      promise - which the code already said in prose - while the names are the thing the card *is*. So
+      `drawNeeds` tries the full receipt, and a row that still will not fit is drawn `BURN + CHILL`.
+      Measured in a real browser at the floor: three synergy cards side by side, each with `SYNERGY`, its
+      name, a cut short flavour row, and `BURN + CHILL` inside its frame with the parents' own tints on the
+      edges. `test/card-fit.test.mjs` grows two tests and one size: the floor size in the fit sweep, a test
+      that both parents are named at 1280 *and* at 320 with only the digits gone, and one that the cards and
+      the row of asks under them are inside the window at ten sizes - which is the guard that would have
+      caught the wrong fix here. Laying two across at any height does clear the text, and it pushes the asks
+      over the cards at every short window (measured: cards to 299, asks at 288); the old rule needed its
+      height condition all along, and now says so in a test rather than only in a comment.
+
+      Still open, and deliberately not touched today: a boss's introduction name - world-space, centred,
+      sized for a desktop - lies across the HUD clock row at 320 px. Same class, different painter.
