@@ -22840,7 +22840,7 @@ also replaced a test of mine that had become strictly weaker than a new one (hul
 leaving both. Discipline: rebuilt every mutated file from pristine copies each round, which has bitten me
 twice already.
 
-Shipped as **v1.9.56**. Suite **2859 pass**, reference byte-identical at 74,371, shelf 166 releases.
+Shipped as **v1.9.56**. Suite **2859 pass**, reference byte-identical at 74,371, shelf 165 releases.
 Still open in this family: the stick is drawn wherever the thumb lands, so a plate can sit under a thumb
 mid-lean - inherent to a dynamic control, worth a thought rather than a constant. And the thumb controls
 have no test that a tap on each actually reaches the game (only `onPausePlate`-style geometry); a real
