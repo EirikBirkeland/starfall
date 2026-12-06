@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One bad number in a row, fed to the game one flight at a time.
 //
-//   node tools/mutate.js                                    the whole sweep: every kind, every field, three bad values
+//   node tools/mutate.js                                    the whole body-table sweep: every kind, every field, two bad values
 //   node tools/mutate.js --table weapons                    the gun rows instead (or --table ships, or all)
 //   node tools/mutate.js --kinds drifter,weaver             a few kinds of the body table
 //   node tools/mutate.js --fields hull,radius               a few fields
@@ -147,7 +147,7 @@ function crowdLines(game) {
 
 /**
  * Bodies of the mutated kind, put where the flight is about to meet them. Without this the wave director decides
- * what a mutant gets to touch, and at a window short enough to fly 176 of them that means most kinds never turn
+ * what a mutant gets to touch, and at a window short enough to fly 176 body mutants that means most kinds never turn
  * up - 144 of 176 mutants went unexercised at eight seconds when this was first measured. Half go on the glass
  * and half off it, because the off-screen arrows are a different piece of the painter and one of them is where
  * a lost body used to be found first. A mutant of the gun or ship table gets an ordinary body to shoot at, since
