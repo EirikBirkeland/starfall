@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.51",
+    "date": "2026-12-06",
+    "released": "2026-12-06T12:14:16.878Z",
+    "summary": "a boss's name before it arrives is fitted to the window and held clear of the HUD, which a landscape phone can feel",
+    "added": 128,
+    "removed": 8,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.50",
     "date": "2026-12-06",
     "released": "2026-12-06T11:51:03.706Z",
