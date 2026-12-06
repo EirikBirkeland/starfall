@@ -2360,6 +2360,22 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
       that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
 
+- [x] **The game's tables have to keep fitting the boxes the save remembers.** 2026-12-06: `core/save.js` judges a
+      list whole - one entry out of shape, or more entries than its ceiling, and the whole field is refused, and
+      `remember` **throws** rather than trimming, and the two callers that bank lists (game/awards.js:320,
+      game/codex.js:192) do not catch. So the day the sixty-fifth award is added is not the day a player loses an
+      award; it is the day every run end throws. That edit is waiting in the ordinary future - awards, codex rows
+      and cards only ever get added - and the other way the same thing happens is a list remembered by the wrong
+      column: the store's names are lower case and short, and card ids are not (`thermalShock` is a good id and an
+      impossible name), which `codex.js` already handles by storing `slugOf(id)` and which nothing had ever kept
+      honest. `test/save-ceilings.test.mjs` now puts every list the game really writes through the store and
+      compares what comes back: the awards rack (**32 of a ceiling of 64** - a ceiling that already had to be
+      raised once, from 32), the codex's 14 hosts and 22 lines against 96, the 5 ships and 4 perk lines against
+      32, the 20 runs `history.keep` asks for against 64, and a best per each of the 9 challenges. Its last test
+      refuses a 4,000-name list on purpose, because a round-trip test run against a store that would accept
+      anything proves nothing. Four bites, one test each: `MAX_AWARDS` down to 16, `slugOf` returning the raw id,
+      `history.keep` at 100, and the ceiling check deleted from `names`.
+
 - [x] **One door into the loss of a hull, and it keeps all five promises.** 2026-12-06: session 230's rule was
       that a warning says something; this is the harm side of the pair. `hitPlayer` in `game/player.js` is where a
       hull goes down, and it does five things at once - it names what took the hull (which is why the over screen

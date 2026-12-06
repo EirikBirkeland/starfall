@@ -21988,3 +21988,42 @@ phantoms; 2785 is the first honest one.
 No shipped code was touched, so the ride-out list is unchanged at five items and nothing is owed a release.
 Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by
 keyboard, real-GPU plate.
+
+## Session 232 - the save's ceilings, and the sixty-fifth award that would throw
+
+Started by wondering whether a corrupt or ancient save could brick the game, and found it already thoroughly
+defended - `core/save.js` versions the document, validates every field against its kind, treats nonsense as
+"not stored", refuses to write over a newer build's document, and survives a browser that throws at `localStorage`
+- with four test files on it already (`save`, `save-corrupt`, `save-newer`, `save-boot`). Nothing to add there.
+Also checked before writing it down: endless difficulty cannot overflow anything. Hull and crowd growth are
+uncapped *on purpose* (`tools/endless-gauge.js`: hull +4/min, crowd +56/min, speed walled at 1.90x at +7m, bodies
+walled at 200 at +9m), and a kill still pays the constant in the table - `world.score += enemy.score` in
+`game/enemies.js`, not a hull-scaled number - so the store's `MAX_WHOLE` of 1e9 is not reachable by a long endless
+run. A measured nothing, deliberately recorded so nobody re-wonders it.
+
+**What was left was a landmine with a date on it.** `remember()` does not trim a list it dislikes; it **throws**
+("refusing to remember awards.won as ..."), and neither caller that banks a list catches it (`game/awards.js:320`,
+`game/codex.js:192`). A list is judged whole: one entry whose name is not the store's shape, or one entry more than
+the ceiling, and the field is refused. So the day the sixty-fifth award is added is not the day a player loses an
+award - it is the day every run end throws, in a build that was edited for an entirely unrelated reason. The
+ceiling has already had to move once: `MAX_AWARDS` was 32, the rack reached 32, and it went to 64 - `save.js` says
+so in its own comment. Awards, codex rows and cards are only ever added to.
+
+**`test/save-ceilings.test.mjs` puts every list the game really writes through the store and compares what comes
+back.** Measured today: awards **32 against a ceiling of 64**; codex **14 hosts and 22 lines against 96**; **5
+ships and 4 perk lines against 32**; the run log's **20 runs against 64**; **9 challenges**, each able to hold a
+best. It also has a test that must fail if the store ever stops refusing: a 4,000-name list has to be refused, or
+the five round-trips above are testing a store that accepts anything. Four bite-proofs, each failing exactly one
+test: `MAX_AWARDS` 64→16, `codex.js`'s `slugOf` returning the raw id (which is the second failure mode - the
+store's names are lower-case and short, card ids are not, so `thermalShock` is a fine id and an impossible name,
+and `codex.js` stores `slugOf(id)` as `key` for exactly that reason), `history.keep` 20→100, and deleting the
+`if (kept.length > max) return null;` line from `names`.
+
+The lesson worth keeping: **a table that only ever grows, and a storage ceiling that never moved, is a bug with a
+date on it.** When a list field is added to the save, ask what its ceiling is in terms of the table it holds, and
+put that table through the store - the test is six lines per list, and it fails in the suite years before it fails
+in a player's browser.
+
+Suite: **2791 pass, 0 fail** (+6). No shipped code touched, so the five pending hardenings are unchanged and
+nothing is owed a release. Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer
+watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
