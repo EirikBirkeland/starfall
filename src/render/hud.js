@@ -383,13 +383,16 @@ const BAR_MARK = '700 10px "Segoe UI", system-ui, sans-serif';
 const BAR_PIP_R = 3.2;        // one diamond per phase, the same shape the hull pips are
 const BAR_PIP_STEP = 11;
 const BAR_NOTCH_LIGHT = 0.75;
-const WARN_NAME = '800 46px "Segoe UI", system-ui, sans-serif';
+const WARN_NAME = 46;         // px of the name itself, before it is fitted to the glass
+const WARN_NAME_FLOOR = 30;   // a headline below this is not a headline, so it stops shrinking here
+const warnNameFont = (size) => '800 ' + Math.round(size) + 'px "Segoe UI", system-ui, sans-serif';
 const WARN_MARK = '700 13px "Segoe UI", system-ui, sans-serif';
 const WARN_LINE = 13;         // px of the line that says what is coming
 const WARN_LINE_FLOOR = 9;    // below this it is unreadable, so it gets cut short instead
 const WARN_MARGIN = 28;       // px of window kept clear at each edge for that line
 const warnLineFont = (size) => '600 ' + Math.round(size) + 'px "Segoe UI", system-ui, sans-serif';
 const WARN_AT = 0.34;         // where down the window the name lands, as a share of its height
+const CAP_OF_SIZE = 0.72;     // how much of a font size a capital letter stands up
 const WARN_PULSE = 9;         // rad/s of anxious pulse on the warning
 
 /** Where the boss bar goes. Exported so a test and the frame never disagree (see buildRailLayout). */
@@ -482,11 +485,25 @@ function drawBossBar(ctx, W, boss) {
  */
 function drawBossWarning(ctx, W, boss) {
   const pulse = 0.6 + 0.4 * Math.sin(world.time * WARN_PULSE);
-  const y = view.H * WARN_AT;
-
   ctx.textAlign = 'center';
-  ctx.font = WARN_NAME;
-  haloText(ctx, bossName(boss), W / 2, y, withAlpha(PALETTE.bossWarn, pulse),
+
+  // The name is fitted to the glass for the reason the sentence under it already gives: a warning that
+  // runs off the edge explains nothing. Measured in a real browser at 46 px (6 Dec 2026),
+  // `THE ECLIPSE` is 304 px wide and `THE WARDEN` 276, and the glass can be as narrow as 320 - which
+  // is as narrow as `render/canvas.js` will let it be - so unshrunk the name crossed a 320 window from
+  // edge to edge wearing none of the margin the line below it is careful to keep.
+  const name = fitOneLine(ctx, bossName(boss), {
+    widest: W - WARN_MARGIN * 2, size: WARN_NAME, minSize: WARN_NAME_FLOOR, fontFor: warnNameFont,
+  });
+  // And it goes where the HUD's own words are not. It is the *top* of the name that must clear the
+  // block of score, best, clock and gun, and the HUD already keeps a line for that: `VACUUM_AT`,
+  // "under the GUN line's baseline". At a full-height window a share of the glass sits well below it,
+  // so this only bites under about 440 px of height - which is exactly where the name used to land
+  // across those four lines, visible in a 320x320 window as of 6 Dec 2026.
+  const y = Math.max(view.H * WARN_AT, VACUUM_AT + name.size * CAP_OF_SIZE);
+
+  ctx.font = warnNameFont(name.size);
+  haloText(ctx, name.text, W / 2, y, withAlpha(PALETTE.bossWarn, pulse),
     withAlpha(PALETTE.bossBar, 0.5));
   ctx.font = WARN_MARK;
   haloText(ctx, 'INCOMING', W / 2, y + 24, withAlpha(PALETTE.bossWarn, pulse * 0.8),

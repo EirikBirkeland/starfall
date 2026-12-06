@@ -3729,3 +3729,39 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       window where the failure found it); `end-card-fit` grows the same arithmetic on a stand-in that now
       has to model a class list, because the fit writes one. Suite **2833 pass**, reference run unchanged,
       released as **v1.9.50**.
+
+- [x] **The name that goes up before a boss fits the glass, and keeps out of the HUD.** The third and last
+      of the small-window finds this week, and the one a phone in landscape actually sees. The sentence
+      under a boss's name - `blurb`, the only words the arena ever spends on a fight - has been fitted to
+      the window for a long time, with the reason written next to it ("a warning that runs off the edge
+      explains nothing"). The name itself was painted at a fixed 46 px and never asked. Measured in a real
+      browser at 46 px: `THE ECLIPSE` is **304 px** and `THE WARDEN` **276**, and the glass can be 320 px
+      wide, so the name crossed a narrow window edge to edge wearing none of the 28 px margin the line
+      below it keeps. It also lands at `0.34` of the window's height, which at 320 px tall is *inside* the
+      block of score, best, clock and gun - a boss's name written across the clock.
+
+      `render/hud.js` now runs the name through the same `fitOneLine` as the sentence below it (floor
+      30 px: a headline smaller than that is not a headline) and holds the *top* of the name below the
+      line the HUD already keeps for exactly that question - `VACUUM_AT`, "under the GUN line's baseline".
+      On a landscape phone (844x390, 640x320) that moves the name down about 19 px, which is the whole
+      difference between "the clock is under the alarm" and the two of them reading separately; at a
+      desktop window nothing moves at all. `test/boss-warning-fit.test.mjs` (3 tests) stages the eclipse's
+      warning in a 320 px glass and measures the painted word - margin, then the HUD clearance - and holds
+      that at 1280x720 the name is still exactly 46 px at exactly `0.34` of the height, so nobody buys the
+      narrow case with a smaller headline everywhere. Each holds by mutation: no fit, no floor, and a greedy
+      `widest` each fail exactly the test that owns them.
+
+      **The measurement that mattered more than the fix.** The warden's name did not make the headless test
+      fail until the eclipse was used instead, and finding out why came to this: the headless canvas's
+      `measureText` - whose header in `test/card-fit.test.mjs` says it is "a little generous, on purpose, so
+      that text which fits in here fits in a browser" - measures about **7% under** real Chromium here
+      (342 vs 367 on a line of body text, 146 vs 156 on a card title, 258 vs 276 on `THE WARDEN`). The
+      claim is now written as what it is, with the numbers, in that file's header: a fit that clears its box
+      in the harness with less than ~7% of slack can still overflow in a browser, which is a standing
+      caution over every fit test in the suite and the reason a hairline fit wants a real window to settle
+      it. Suite **2837 pass** (2833 + the release-notes case v1.9.50 earns + the 3 new), reference run unchanged, released as **v1.9.51**.
+
+      Noted, not fixed: at 320x320 the award plates and the tutorial's `W A S D TO FLY` sit across the
+      boss warning, because all three want the same band of a very short window. Neither the fix nor the
+      collision is about the same pair of neighbours, and the plates-vs-alarm overlap is the next one in
+      line if the floor size keeps mattering.

@@ -9,9 +9,14 @@
 // the guarantee *and* the writing.
 //
 // The measurements come from the headless canvas, which answers `measureText` with something the
-// size of the word and the size of the font (tools/headless/harness.js). That is an estimate of a
-// real face - a little generous, on purpose, so that text which fits in here fits in a browser. The
-// policy is what is under test, not the width of a capital T.
+// size of the word and the size of the font (tools/headless/harness.js). It is meant to be a little
+// generous, so that text which fits in here fits in a browser - but read that as intent, not as
+// measurement (6 Dec 2026, this sandbox's Chromium against this stub): it comes out about 7% *under*
+// a real face. 342 px for a line of 600-weight body text Chromium measures at 367; 258 px for a
+// 46 px `THE WARDEN` Chromium measures at 276. So a fit that clears its box here with less than ~7%
+// of slack can still overflow in a browser, and a fit decided by a hair is worth seeing in a real
+// window. The name that goes up before a boss does is the case that found this out - see
+// test/boss-warning-fit.test.mjs, which is written to catch what this file's model lets through.
 //
 // The rack is painted by hand here (`drawCards`, the same entry point main.js uses) on a game sitting
 // on the title screen: the card painter reads the offer and nothing else, so this sees the cards and
