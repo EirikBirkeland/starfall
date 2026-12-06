@@ -21747,3 +21747,55 @@ running after checking the diff actually changed.
 Suite: **2775 pass, 0 fail** (+2). No shipped code touched, so no release question arises. The unreleased
 hardening list from session 225 is unchanged at three items. Owner-gated list unchanged: closing-speed term and
 its requote, replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
+
+## Session 227 - the sweep can rank up a card, and one of them was taking the game down
+
+The deck is the most-edited table in the game and the mutation sweep could not reach it. I added it as a fourth
+table (`tools/mutate.js --table upgrades`) and it paid for itself on its first run.
+
+**How a card gets exercised without waiting for it to be dealt.** The bot answers a level-up by pressing the digit
+of whichever of the three dealt cards its picker likes (`bot.js`'s `chooseCard`), so covering 22 lines would mean
+long flights and luck. There is no need: `upgrades.js`'s `takeOffer` does exactly one thing to a run,
+`world.upgrades[id]++`, and every line's effect is derived from that rank where it is used - `gainOf`, `countOf`,
+`rateOf`, `pierceOf`, `dronesOf` all read `world.upgrades[id]` at the moment the number is needed. So an upgrades
+mutant sets `world.upgrades[row] = 1` on the flight's first frame and the whole flight is flown wearing the broken
+card. That is not a trick layered over the game, it is the state a card actually leaves behind. Default field is
+`step` (the number one rank adds) because it is the one every line carries: 18 of the 22 lines have it, the four
+synergies do not, so two bad values is 36 mutants. `ranks` is deliberately not mutated - a line with zero ranks
+is a line switched off, which is a content decision rather than a typo, and the grant path never asks the row for
+it anyway. A card that leaves the ship unable to do *any* damage in the window reads soft ("the ship did no
+damage at all with damage ranked up"), which is a bad row rather than a broken game.
+
+**What it found: `orbitals.step = -1` throws `Invalid array length`.** `game/orbitals.js`'s `resizeRing` sizes
+`ring.drones` to `dronesOf(world)`, which is `countOf(world, 'orbitals')`, which was a bare `stepOf(id) *
+rankOf(world, id)`. Give that a negative step and it hands an array a length of -3, which is not a length, and the
+throw took the flight and everything queued behind it down - the checker at the end of the list never got to fly,
+so `--prove` correctly refused to believe the sweep. The fix is in `countOf`, not in `orbitals.js`: every caller
+of `countOf` is asking for a *count* and acts on it as one (`game/weapons.js` adds the split line to a shotgun's
+pellets), so the accessor now answers a count as a countable number - whole, and never less than none of them.
+For every row the shipped table holds that is the identity (`step` is a whole number on all 18 lines), and the
+reference run did not move: still `74371`. `test/orbitals.test.mjs` now flies the ring at steps -1, -0.5 and 1.5
+and asks what the ring is standing on; take the clamp out and three tests fail (that one, the mutants slice, and
+the sweep's own "the game stands up to a flipped sign"), which is the proof I ran before committing.
+
+**Sweep totals now: 326 mutants, none fatal, 51 degenerate rows** (was 290 / 0 / 49 before the deck joined; the
+deck contributes 36 mutants and 2 degenerate rows). `test/mutants.test.mjs` carries the deck in its slice.
+
+**A correction to my own memory.** Session 225's entry says session 221's `hp > 0` guards "are still unreleased
+too". They are not - they shipped with v1.9.45, which is the release whose changelog opens with them. The
+ride-out list today is three things, all unreachable from shipped data and all simulation-neutral: the
+`render/indicators.js` skip of a body with no position (session 224), the `player.js` steering clamp on a
+negative `maxSpeed` (session 225), and today's `countOf` clamp. Same call as before: correctness-only fixes ride
+out with the next user-visible release, and that release note should name all three rather than let them go
+silent.
+
+**Process note, and it is the second time this week.** Three of my throwaway debug calls this session failed
+because I *guessed* a function's argument order (`flyAll(opts, mutants)`, `mutantsFor(opts)`) instead of reading
+the signature. AGENTS.md says read it, do not guess, and it is cheaper to obey than to be surprised: an hour of
+chasing a crash that was my own call, not the game's. Same family as session 226's two mutations that silently did
+not apply because the anchor text did not match - a tool run that could not have found anything is not a clean
+result, and neither is one that could not have run.
+
+Suite: **2777 pass, 0 fail** (+1 in `test/orbitals.test.mjs`, +1 in `test/mutants.test.mjs`). Owner-gated list
+unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by keyboard,
+real-GPU plate.

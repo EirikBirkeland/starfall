@@ -3,13 +3,13 @@
  *
  * `tools/mutate.js` writes a bad number over one row and flies it, one mutant per flight, in one boot -
  * which is the whole trick, since a process gets exactly one game (tools/headless/bot.js). The full sweep is
- * 290 mutants over the body, gun and ship tables; this is a slice of it, because the point is
+ * 326 mutants over the body, gun, ship and deck tables; this is a slice of it, because the point is
  * not to re-run the sweep on every commit but to keep three things from rotting:
  *
  *   that the sweep can still **see** (the control passes and the three known-bads are caught - the same control
  *   `--prove` runs, and the reason a sweep that reports "nothing" can be believed);
  *   that **the game still stands up to a sign flipped or a field emptied** in any of the three tables, which is
- *   what the sweep says as a whole today (290 mutants, none of them fatal, 49 degenerate rows, 2026-12-06);
+ *   what the sweep says as a whole today (326 mutants, none of them fatal, 51 degenerate rows, 2026-12-06);
  *   and that it still **notices** a hull that is not a hull: bodies with no hull to their name cannot be shot or
  *   killed, and a sweep that stopped noticing that would quietly stop being worth running.
  *
@@ -33,6 +33,9 @@ for (const row of ['drifter', 'tank']) {
 }
 SAMPLE.push({ table: 'weapons', row: 'pulse', field: 'damage', value: 0 });
 SAMPLE.push({ table: 'ships', row: 'wisp', field: 'maxSpeed', value: 0 });
+// Two cards: one whose line hands out a count of drones, and one whose line is a share of damage.
+SAMPLE.push({ table: 'upgrades', row: 'orbitals', field: 'step', value: -1 });
+SAMPLE.push({ table: 'upgrades', row: 'damage', field: 'step', value: -1 });
 
 // The control goes first so it flies whatever happens; the known-bads go last, because one of them (a speed
 // that is not a number) can take the game down on the grid's own assertion, and nothing must be hidden by it.
@@ -79,4 +82,21 @@ test('a gun that cannot damage and a ship that cannot move are both named', () =
   const still = sampled.find((r) => r.table === 'ships');
   assert.equal(still.kind, 'soft', still.label + ' should read as a ship that never moved');
   assert.match(still.notes.join(' '), /never moved/);
+});
+
+/**
+ * The deck gets flown too, and it gets to it by a different door: a card is a rank number, so an upgrades mutant
+ * grants its own rank on the flight's first frame instead of waiting for the line to be dealt. `orbitals` is the
+ * row that used to take the game down here - its drones are an array sized from `step * rank`, and a negative
+ * step sized it to a length that cannot exist - and `damage` is the row that shows what a *soft* card mistake
+ * looks like: the ship still flies, and its gun simply never hurt anything.
+ */
+test('a card that hands out a negative number is a card the game survives', () => {
+  const ring = sampled.find((r) => r.table === 'upgrades' && r.row === 'orbitals');
+  assert.ok(ring.kind !== 'hard' && ring.kind !== 'skipped',
+    'a negative drone count took the run down: ' + ring.notes.join(' '));
+
+  const shares = sampled.find((r) => r.table === 'upgrades' && r.row === 'damage');
+  assert.equal(shares.kind, 'soft', shares.label + ' should read as a card that stopped the gun working');
+  assert.match(shares.notes.join(' '), /did no damage/);
 });

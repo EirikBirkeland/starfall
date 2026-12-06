@@ -371,3 +371,30 @@ function clearedBehind(rank) {
   assert.equal(field.state, STATE.PLAY, 'and nothing stopped the run on the way');
   return bodies.filter((body) => body.hp <= 0).length;
 }
+
+/**
+ * A count of minus three drones is not a quantity of drones; it is an array length that cannot exist, and
+ * `resizeRing` used to hand it to `ring.drones.length`, which throws `Invalid array length` and takes the run
+ * down with it. That arrived as a mutant (`tools/mutate.js --table upgrades --values -1`, session 227 on
+ * 2026-12-06) rather than as a shipped row - no line hands out a negative step - so what is being pinned here
+ * is not a bug that was hurting anyone but the promise that a nonsense row reads as none of a thing, which is
+ * what `upgrades.js`'s `countOf` now guarantees. A fractional step is the same class of mistake: a ring is
+ * stood on whole drones, so 1.5 per rank is read as a whole number of them.
+ */
+test('a line that hands out no drones hands out none, rather than a negative or fractional ring', () => {
+  for (const step of [-1, -0.5, 1.5]) {
+    const real = RING.step;
+    BALANCE.upgrades.orbitals.step = step;
+    try {
+      const field = wearing(3);
+      runFor(field, 0.5, false);
+      assert.equal(field.state, STATE.PLAY, `a step of ${step} stopped the run`);
+      assert.ok(Number.isInteger(field.orbit.drones.length) && field.orbit.drones.length >= 0,
+        `a step of ${step} left ${field.orbit.drones.length} drones on the ring`);
+      assert.equal(field.orbit.drones.length, Math.max(0, Math.round(step * 3)),
+        `a step of ${step} at rank 3 is not the count of drones it says it is`);
+    } finally {
+      BALANCE.upgrades.orbitals.step = real;
+    }
+  }
+});

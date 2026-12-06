@@ -2379,6 +2379,27 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       *some* warning, which is the assertion that caught a renamed `windup` in the bite-checks, along with a boss
       windup at 0.4 s and a spitter wind at 0.3 s.
 
+- [x] **The sweep ranks up a card, so the deck gets mutants too.** The 22 lines in `BALANCE.upgrades` are the most
+      edited numbers in the game and the sweep could not reach them: the bot answers a level-up from whatever three
+      cards are dealt, so waiting for a specific line to show up would need a long flight per mutant and would still
+      cover nothing on most seeds. No waiting is needed, and that turns out to be a fact about the game rather than a
+      trick: `upgrades.js`'s `takeOffer` does one thing to the run, `world.upgrades[id]++`, and every card's effect
+      is derived from that number when it is used - no on-pick side effect to miss. So a card mutant grants its own
+      rank on the flight's first frame and the whole flight runs with the broken card in the build. Default field is
+      `step`, the number each rank adds, because that is the one every line has (44 mutants); a line's own numbers -
+      `--table upgrades --fields cycle,radius,fuse` - are one flag away. `ranks` is deliberately not mutated here:
+      a line with zero ranks is a line that is switched off, which is a content decision rather than a mistake, and
+      the grant path does not consult it anyway.
+
+      It found one on its first run (36 mutants at two bad values, 2026-12-06): `orbitals.step = -1` sized the
+      drone array to a negative length - `game/orbitals.js` sizes `ring.drones` to `step * rank` - and threw
+      `Invalid array length`, taking the flight and everything queued behind it down with it. `countOf` in
+      `upgrades.js` now answers a count as a countable number (whole, never less than none of them), which is the
+      identity for every build a real run can reach - the reference run did not move - and is tested at -1, -0.5
+      and 1.5 in `test/orbitals.test.mjs`. The other two findings read as they should: a negative `step` on
+      `damage` or `fireRate` leaves the ship flying and its gun never hurting anything, which is a bad row rather
+      than a crash. The whole sweep is now **326 mutants, none fatal, 51 degenerate rows**.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped

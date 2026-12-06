@@ -2,7 +2,7 @@
 // One bad number in a row, fed to the game one flight at a time.
 //
 //   node tools/mutate.js                                    the whole body-table sweep: every kind, every field, two bad values
-//   node tools/mutate.js --table weapons                    the gun rows instead (or --table ships, or all)
+//   node tools/mutate.js --table weapons                    the gun rows instead (or --table ships, upgrades, or all)
 //   node tools/mutate.js --kinds drifter,weaver             a few kinds of the body table
 //   node tools/mutate.js --fields hull,radius               a few fields
 //   node tools/mutate.js --values 0,-1                      which bad values to try
@@ -81,6 +81,18 @@ export const TABLES = {
     rows: BALANCE.ships,
     fields: ['hull', 'maxHull', 'maxSpeed', 'dashCooldown'],
     rig: (row) => ({ ship: row, weapon: 'pulse' }),
+  },
+  // The deck. A card's whole effect is a rank number - `takeOffer` in game/upgrades.js does nothing else to the
+  // run but `world.upgrades[id]++`, and every line's effect is derived from that number when it is used - so a
+  // mutant of this table grants its own rank on the first frame rather than waiting for three cards to be dealt.
+  // `step`, the number each rank adds, is the field every line has; a line's own numbers are one `--fields` away.
+  // `ranks` is not mutated: a line with zero ranks is a line switched off, which is a content decision, and the
+  // grant path does not ask the row for it.
+  upgrades: {
+    rows: BALANCE.upgrades,
+    fields: ['step'],
+    rig: () => ({ ship: 'wisp', weapon: 'pulse' }),
+    grant: true,
   },
 };
 
@@ -214,6 +226,12 @@ function driver(opts, report, mutant) {
   return (game) => {
     frames++;
     if (opts.plant > 0 && frames === opts.plantAt) plant(game.world, prey, opts.plant);
+    if (tableOf(mutant).grant && frames === 1) {
+      // One rank, granted before the run has done anything with its build, so every frame of the flight is
+      // flown with the broken card in it. This is the state a card actually leaves behind (game/upgrades.js).
+      game.world.upgrades[mutant.row] = 1;
+      report.touched = 1;
+    }
     check(game);
   };
 }
@@ -257,6 +275,12 @@ function judgeFlight(report, run, mutant, opts) {
   } else if (table === 'ships' && report.travelled < 1) {
     report.kind = SOFT;
     report.notes.push('the ship never moved from where it started');
+  } else if (table === 'upgrades' && run.stats.kills === 0) {
+    // A card is allowed to be bad at its job - that is what a build choice is - but a card that stops the ship's
+    // own gun from ever doing damage has broken something underneath the choice.
+    report.kind = SOFT;
+    report.notes.push('the ship did no damage at all in ' + opts.seconds + 's with ' + mutant.row
+      + ' ranked up');
   }
 }
 
@@ -291,7 +315,7 @@ export async function flyAll(opts, mutants) {
     // it" and "nothing happened", and at 12 seconds only the first two kinds have turned up. Only the body
     // table can fail this way: a gun row and a ship row are in the run by definition.
     if (reports[i].kind === null && reports[i].touched === 0 && mutants[i].table !== 'weapons'
-      && mutants[i].table !== 'ships') {
+      && mutants[i].table !== 'ships' && mutants[i].table !== 'upgrades') {
       reports[i].kind = UNTESTED;
       reports[i].notes.push('no ' + mutants[i].row + ' turned up in ' + opts.seconds + 's');
     }

@@ -404,11 +404,20 @@ export function gainOf(world, id) {
  * How many whole things a line of `unit: each` hands out right now: `step * rank`.
  * Asking a line of shares for a count is a bug and says so, exactly the other way round
  * from `gainOf`.
+ *
+ * The answer is rounded up-or-down to a whole number and never goes below none of them,
+ * because every caller is being asked for a *count* and acts on it as one: `game/orbitals.js`
+ * sizes an array to it, `game/weapons.js` adds it to a shotgun's pellets. Every shipped row
+ * hands out a whole positive step, so this is the identity for every build a real run can
+ * reach - it is here for the row that cannot be. A negative step used to reach
+ * `ring.drones.length = -1`, which throws `Invalid array length` and takes the run down;
+ * that was a mutant in `tools/mutate.js --table upgrades` (session 227, 2026-12-06) rather
+ * than a shipped number, and a row that said 1.5 would have handed the same array a 1.5.
  */
 export function countOf(world, id) {
   const line = lineOf(id);
   if (line.unit !== WHOLE_UNIT) throw new Error(id + ' is not a line of whole things');
-  return stepOf(id) * rankOf(world, id);
+  return Math.max(0, Math.round(stepOf(id) * rankOf(world, id)));
 }
 
 /**
