@@ -3910,3 +3910,32 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       boss's phase trips the roomy-window case. Suite **2852 pass** (2848 + the release-notes
       case v1.9.54 earns + the 3 new), reference run unchanged at 74,371 - nothing shipped is
       touched, so this rides out with the next release that has a reason to be made.
+
+      - [x] **The thumb's half of the glass, measured.** The touch controls are the only
+      interface a phone player actually touches, and nothing in the suite had looked at them at
+      more than one window. The layout comments make promises - two buttons sharing a right edge
+      without sharing pixels, the pause plate keeping out of the hull pips, the dash clearing
+      the XP bar - and promises that are not run are not kept. Stood up `test/touch-
+      fit.test.mjs` (5 tests) over six phone sizes and the frame floor: both discs on the glass
+      with the word across each inside its own circle, the two buttons not overlapping, the
+      pause plate below the hull readout (which needed `HULL_BOTTOM` said once out of
+      `render/hud.js` rather than remembered as a magic 96 in two files), and the stick's reach
+      held to the 46..90 px its own constants promise - "below it the stick is a fidget, above
+      it it costs a wrist". One of those tests was vacuous when first written: "a full lean
+      travels less than the short side" cannot fail at a share of 0.19, so it was replaced by
+      the promise the constants actually make, which does fail when STICK_MAX is loosened. It
+      found a real one. **The XP row ran under the dash's ring.** Measured 8 Dec 2026 with a
+      finger on the glass at the floor size: a `LEVEL 100 · 12345/12345 XP` row came to 1.5 px
+      *inside* the disc, a level-49 row 0.5 px inside and a level-2 row a hair's 1.7 px out, so
+      the design had no margin at all at 320 px wide and the widest row a run ever writes was
+      already through the button that says DASH. `xpRowX` in `render/hud.js` now pulls the row
+      left by exactly what clearing the circle needs and not one pixel more, so a keyboard run
+      and a desktop window see the row centred exactly where it always was. Two geometric notes
+      worth keeping: the disc has to be measured at the row's own height, because a circle is
+      thin at the bottom where the row lives; and the clearance has to be spent off the row's
+      *corner*, because that is what comes nearest a centre sitting above and to the right of it
+      - the first version measured the disc's left edge at the row's height, promised 6 px and
+      delivered 2.5. Verified in a real page at 320x320 with `hasTouch`, tapping to claim the
+      stick: the row stands clear of the ring, the bar under it clears too, and the page is
+      quiet. Suite **2857 pass** (2852 + the 5 new), reference run unchanged at 74,371, released
+      as **v1.9.55**.

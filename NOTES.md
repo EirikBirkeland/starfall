@@ -22763,3 +22763,46 @@ release: a test tool and a test. Candidates this net now covers that it did not 
 the leech meter, the boss bar's name and phase, the XP row, the FPS readout. What it still does not cover:
 world-pass words (deliberately), the DOM panels (hangar/codex/settings, which have their own spill tests),
 and touch controls (test/tutorial.test.mjs covers the thumb plate and the DASH button, not every label).
+
+## Session 248 - the thumb's half of the glass, and a ring through the XP row
+
+The touch controls had never been measured at more than one window. Their layout comments make several
+promises to each other and to the HUD, so I turned them into `test/touch-fit.test.mjs` (5 tests, 6 phone
+sizes plus 320x260 for the crowded case) and it found a real overlap on the first run.
+
+**The bug.** The XP row (`LEVEL 49 · 1818/2545 XP`) lives along the bottom, and so does the thumb's DASH
+disc. Measured at the floor size with a finger on the glass: a level-100 row came to **1.5 px inside** the
+disc, level-49 0.5 px inside, level-2 1.7 px out. So the margin at 320 px wide was nil and the widest row
+a late run writes was already under the ring - which is not translucent, unlike the disc's face. Fixed in
+`render/hud.js` as `xpRowX`: when the thumb is up, the row is pulled left by exactly what clearing the
+circle needs, clamped so it can never leave the glass; keyboard runs and desktops see it centred as ever,
+which is asserted separately so the fix cannot leak into the look everybody sees.
+
+**Two geometry lessons, both from getting it wrong once.** (1) Measure a circle where the other thing
+actually is: the disc is thin at the bottom, and using its widest chord would have shoved the row tens of
+pixels left for nothing. (2) The nearest feature between a circle and a box whose centre sits above and to
+the right is the box's **corner**, not its top edge - my first version cleared the disc's left edge at the
+row's height, promised 6 px and delivered 2.5. Inflating the radius by the clearance and solving for the
+corner's x is what delivers the promise. This is worth remembering generally: `sqrt(r² - dy²)` measures a
+chord, not a distance.
+
+**Single-sourcing that fell out**: `HULL_BOTTOM` is now said once by `render/hud.js` (pip row + pip height)
+instead of being remembered as a magic 96 in `input/touch.js` and again in my test. The plate's own
+`PAUSE_FLOOR` stays lower than it deliberately - it is a floor for windows so short the two buttons would
+share a corner, and it keeps air.
+
+**A vacuous test caught before it shipped.** My first stick test asserted "a full lean travels less than
+the short side of the window", which cannot fail at a share of 0.19 - I proved it by loosening STICK_MAX to
+400 and watching it pass. Replaced with what the constants themselves promise (46..90 px: below it a
+fidget, above it a wrist), which does fail under the same mutation. Rule for geometry tests: check that
+some knob actually breaks it, and if none does, say what the layout really promises instead.
+
+**Discipline note, again my own**: when mutation-proving several files, rebuild *every* mutated file from
+the pristine copies each round - twice now I have inherited a previous mutation and had to explain an extra
+failure. All five tests do bite (five mutations: dash inset off-edge, negative gap, PAUSE_FLOOR 0, the
+centred guard removed, the clearance inflated). Verified in a real page at 320x320 with `hasTouch: true`
+and a tap to claim the stick - row clear of the ring, bar below clear, no page errors.
+
+Shipped as **v1.9.55**. Suite **2857 pass**, reference byte-identical at 74,371, shelf 165 releases.
+Next in this family if it keeps paying: the pause plate against the leech meter (it sits under the pips the
+plate climbs over), and the thumb's stick against the award plates when a plate is up at the bottom.
