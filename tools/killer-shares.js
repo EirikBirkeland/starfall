@@ -15,6 +15,12 @@
 // the other is how often you were ever near one. Nothing about a body is measured until both are on
 // the table, and a ceiling read on the raw share alone can only ever name the largest crowd.
 //
+// Four reads later (sessions 218 and 219, 48 seeds each) the shape has not moved: the weaver scores 4.50 and
+// 4.21 on the two hands at twenty minutes and 4.80 and 4.53 at five, while the drifter sits at 0.68-
+// 0.75 everywhere - the most common body in the game is the least dangerous one per body standing
+// there. That stability is why the tool is worth its runtime, and why a batch under the arc's floor of
+// deaths now prints a warning rather than a percentage.
+//
 //   node tools/killer-shares.js                                   the careless hand, 48 seeds
 //   node tools/killer-shares.js --bot aware --shards 6            the yardstick, over six processes
 //   node tools/killer-shares.js --seeds 1-200 --shards 8           a bigger batch
@@ -29,6 +35,8 @@
 import { pathToFileURL } from 'node:url';
 import { playRuns, POLICIES, PICKS } from './headless/bot.js';
 import { parseSeeds, playSharded, writeRows } from './headless/shards.js';
+import { clock } from './headless/tables.js';
+import { ARC } from './difficulty-arc.js';
 
 const DEFAULTS = {
   seed: 1,
@@ -124,11 +132,26 @@ function percent(share) {
   return (share * 100).toFixed(1) + '%';
 }
 
-export function shareWords(words) {
+/**
+ * The table, with its conditions named in its own first line. A killer share without the window it was
+ * counted over and the hand that was measured is a number nobody can use - which is the whole complaint
+ * this tool exists to make about somebody else's table, so it cannot make it about its own either.
+ */
+export function shareWords(words, ctx) {
   const lines = [];
-  lines.push(`${words.runs} runs, ${words.died} of them deaths, out of `
+  lines.push(`${words.runs} runs of the ${ctx.policy} hand, ${picksWords(ctx.picks)}, at a `
+    + `${clock(ctx.seconds)} window: ${words.died} deaths, out of `
     + words.samples.toLocaleString() + ' samples of the crowd ('
     + words.bodies.toLocaleString() + ' body-samples).');
+  if (words.died > 0 && words.died < ARC.minDeaths) {
+    // The same floor the ceiling is judged against, kept in one place: below it a share of deaths is a
+    // coin with a percentage stuck on it. A short window on a good hand gets thin fast - the aware
+    // hand at five minutes had 16 deaths in a batch of 48 - and the table is still worth printing,
+    // so it prints with its own warning rather than pretending to be a measurement.
+    lines.push('only ' + words.died + ' deaths: under the floor of ' + ARC.minDeaths
+      + ' that a killer share is read against here, so every share below is a direction, not a'
+      + ' number.');
+  }
   lines.push('kind         of the arena   deaths   of deaths    hulls   of hulls   index');
   for (const row of words.out) {
     if (row.presence === 0 && row.deaths === 0 && row.hulls === 0) continue;
@@ -156,6 +179,11 @@ export function shareWords(words) {
         : ' - not the same body, which is the whole reason this tool exists.'));
   }
   return lines.join('\n');
+}
+
+/** How the cards were chosen, in the words the other batch tools use. */
+function picksWords(picks) {
+  return picks === 'random' ? 'cards by die' : 'cards chosen by the wise picker';
 }
 
 /** One shard: play the seeds, and write one row per run with its own crowd sample. */
@@ -220,8 +248,8 @@ if (isMain) {
     const rows = await playSharded({
       name: 'killer-shares', tool: import.meta.url, seeds: seeds, shards: opts.shards, pass: pass,
     });
-    console.log(shareWords(shareCount(rows)));
+    console.log(shareWords(shareCount(rows), opts));
   } else {
-    console.log(shareWords(shareCount(await playShard(seeds, opts))));
+    console.log(shareWords(shareCount(await playShard(seeds, opts)), opts));
   }
 }

@@ -21327,3 +21327,39 @@ when the hand can see a body *approaching*, then this is the second blind spot i
 never the question. Written into the item, with the five-minute pricing window named as the place any dial turn
 has to be measured. The lesson underneath is the one I keep needing: **read the row before describing the
 enemy.** Guessing what a body is from its name is how the drifter got accused of crowding.
+
+---
+
+## Session 219 - the weaver at the window the deck is actually priced at
+
+The item I closed said any dial turn has to be measured at the **five-minute pricing window**, not the arc's
+twenty. So I measured it there before leaving the question for anyone else, and fixed two things about my own
+tool on the way - both of them the same mistake I had spent the day complaining about.
+
+**The table did not say when it ran.** `killer-shares` printed "48 runs, 44 of them deaths" and nothing else:
+no window, no hand, no picker. That is the exact sentence I wrote into the PLAN item - *a killer share means
+nothing without the window it was counted over* - about a tool whose output I had just shipped. The first line
+now names all three, e.g.:
+
+> `48 runs of the aware hand, cards by die, at a 5m00s window: 16 deaths, out of 25,986 samples of the crowd`
+
+**And it printed a percentage on too few deaths to carry one.** The aware hand at five minutes only dies 16
+times in 48 - under the floor of 20 that `difficulty-arc.js` refuses to read a ceiling below - and each of those
+deaths is 6.3% of the table on its own. The tool now says so above the table, importing `ARC.minDeaths` rather
+than repeating the number, so the floor lives in one place. Rerunning that batch afterwards reproduced all the
+numbers byte-exact, which was a free determinism check on the new header code.
+
+The measurement itself came back **stable**, which is the useful answer:
+
+| read | weaver index | drifter index |
+| --- | --- | --- |
+| careless hand, 20m window | 4.50 | 0.72 |
+| aware hand, 20m window | 4.21 | 0.75 |
+| careless hand, 5m window | **4.80** | 0.68 |
+| aware hand, 5m window | **4.53** | 0.50 |
+
+Four ways, between 4.2 and 4.8 for the weaver and 0.5-0.75 for the drifter both directions. Whatever the weaver
+is, it is not a window artefact. What is left before a dial gets turned is the one experiment the item names - a
+closing-speed term in the crowd dodge - and its bill is written down too: unlike the mark fix, that change runs
+from the first second of every run, so it re-baselines the whole deck rather than a footnote. Suite at **2,754
+pass, 0 fail**; nothing shipped-side changed, so no release.

@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { readArgs, shareCount, shareWords } from '../tools/killer-shares.js';
+import { ARC } from '../tools/difficulty-arc.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TOOL = path.join(ROOT, 'tools', 'killer-shares.js');
@@ -95,7 +96,32 @@ test('a batch nobody died in says that, instead of naming a deadliest body', () 
     row({ died: false, won: true, killedBy: '', seen: { drifter: 10 }, samples: 10 }),
   ]);
   assert.equal(words.died, 0);
-  assert.match(shareWords(words), /nothing died in this batch/);
+  assert.match(shareWords(words, { policy: 'human', picks: 'random', seconds: 300 }),
+    /nothing died in this batch/);
+});
+
+test('the table names its own window and hand, because a share without them is unusable', () => {
+  // The complaint this tool makes about a raw killer share - "a share of deaths says nothing without
+  // the window it was counted over" - is a complaint about its own output if its first line does not
+  // say when it ran and who was flying. Session 218 wrote that sentence about another tool and then
+  // shipped a table that did the same thing, so this is where it stays fixed.
+  const words = shareCount([row({ seen: { drifter: 10 }, samples: 10 })]);
+  const printed = shareWords(words, { policy: 'aware', picks: 'random', seconds: 300 });
+  assert.match(printed, /the aware hand/);
+  assert.match(printed, /cards by die/);
+  assert.match(printed, /at a 5m00s window/);
+});
+
+test('a batch too thin to carry a share says so above the table', () => {
+  // Five deaths is a real shape: the aware hand at five minutes lost only 16 of 48 in session 218,
+  // which is useful and is also under the floor a killer share is normally judged against. The table
+  // is still worth printing - it just has to say it is a direction and not a number.
+  const rows = [];
+  for (let i = 0; i < 5; i++) {
+    rows.push(row({ killedBy: 'body:weaver', seen: { weaver: 10, drifter: 90 }, samples: 10 }));
+  }
+  const printed = shareWords(shareCount(rows), { policy: 'aware', picks: 'random', seconds: 300 });
+  assert.match(printed, new RegExp('only 5 deaths: under the floor of ' + ARC.minDeaths));
 });
 
 test('a bad hand, a bad cadence and a shard with nowhere to write are all refused', () => {
@@ -112,7 +138,7 @@ test('one shard plays, writes rows, and the parent reads them back as a batch', 
   // readable and that the crowd was sampled while the runs were going.
   const run = killerShares(['--seeds', '1-2', '--shards', '2', '--seconds', '6']);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /^2 runs, \d of them deaths/m);
+  assert.match(run.stdout, /^2 runs of the human hand, cards by die, at a 0m06s window: \d+ deaths/m);
   const samples = /out of ([\d,]+) samples of the crowd/.exec(run.stdout);
   assert.ok(samples !== null, 'the header says how much crowd was sampled: ' + run.stdout);
   assert.ok(Number(samples[1].replace(/,/g, '')) > 0, 'and it sampled something');

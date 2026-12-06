@@ -2234,6 +2234,16 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       arc's twenty, and remembering that fast-and-thin may be precisely the early pressure the game wants, in
       which case the fix is nothing at all.
 
+      Taken at the **five-minute pricing window** the deck is priced at, which is what the item asked for before
+      anything is tuned (session 218, same tool, same 48 seeds): the careless hand gives weaver **6.4% of the
+      arena, 31.0% of the deaths - 4.80** and darter 4.29, against drifter 55.6% and 38.1% - **0.68**; the aware
+      hand gives weaver **4.53**, darter 3.07, drifter 0.50. So the weaver's index has now been read four ways -
+      4.50 careless and 4.21 aware at twenty minutes, 4.80 careless and 4.53 aware at five - and it sits between
+      4.2 and 4.8 every time, which is about as stable a read as this project gets. Two cautions on that table:
+      the aware five-minute batch only died **16 times**, under the floor of 20 the tool now prints a warning
+      about, so its shares are directions rather than numbers; and at five minutes the late kinds are simply not
+      in the arena, which is correct for a pricing question and misleading for any other.
+
       One warning about the bill, reasoned rather than measured. The mark fix of session 217 was cheap because the
       pulsar arrives at 9m20s, so the five-minute pricing window never contained one and no card quote moved. A
       closing-speed term is the opposite case: the crowd dodge runs from the first second of every run, so a hand
