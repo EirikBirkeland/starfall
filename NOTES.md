@@ -9,7 +9,7 @@ harness (see "How to verify" below), not just by reading.
 
 **Working:**
 - rAF loop with delta-time clamped to 100 ms (a 5 s tab-away spike advances the sim by only 100 ms).
-  Corrected 2026-07-09, session 236: this line said 50 ms for months and the table says `maxFrameDt: 0.1`;
+  Corrected 2026-12-06, session 236: this line said 50 ms for months and the table says `maxFrameDt: 0.1`;
   a real page under software rendering produced frames of exactly 100 ms.
 - Player: velocity smoothing toward input direction, mouse aim, hold-to-fire with recoil kick,
   3 hull, 2.2 s blink invulnerability, hit shoves the surrounding crowd away.
@@ -22055,7 +22055,7 @@ The harness forwards `stepAt`, `stepLive`, `stepMode`, and `resetClock`, and the
 effect on a page that never calls it - a player's frames still come from rAF and the game's own scheduling.
 
 **Measured, in the browser the door is for** (`python3 -m http.server 8090` under `/work`, real Chromium,
-`.scratch/door-browser.mjs`, 2026-07-09):
+`.scratch/door-browser.mjs`, 2026-12-06):
 
 ```
 live page advanced 508.3 ms in 500 ms of wall clock
@@ -22227,7 +22227,7 @@ a control a player can press by accident, and it says what it could see: `pointe
 coordinate was whole, plus warnings if a thumb or a gamepad was in play, because a tape that quietly left a
 hand out is a tape that lies.
 
-**Proof, in a real browser** (`.scratch/recorder-probe.mjs`, 2026-07-09). Real page, real key presses and a
+**Proof, in a real browser** (`.scratch/recorder-probe.mjs`, 2026-12-06). Real page, real key presses and a
 real mouse, on a real and dreadful software-rendered clock - frames of 0, 16.7, 33.3, 50, 66.7, 83.3 and 100 ms
 - 647 frames and 493 events of a person flailing, and the run died at 9.3 s:
 

@@ -2565,7 +2565,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       steps rather than merely looking right. `prove` won, as it was always going to: going backwards re-mounts
       and re-steps, and the status line says what that cost.
 
-      **What it cost to find out (2026-07-09, measured under Chromium):** a browser rounds a mouse event to
+      **What it cost to find out (2026-12-06, measured under Chromium):** a browser rounds a mouse event to
       whole CSS pixels - a `MouseEvent` built with `clientX: 640.9` arrives at a listener as `640`, while a
       `PointerEvent` built the same way arrives as `640.9` - and this game reads mouse events
       (`src/input/mouse.js`). A bot aims at a point it computed, not at a pixel a hand could have rested on,
@@ -2575,7 +2575,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       The answer is `tools/replay.js --round-pointer` (harness `pointerRound`), which records with a
       browser's aim: every pointer coordinate in the tape is then a whole pixel, `tape.pointer` says
       `'rounded'`, and the viewer proved it outright in real Chromium - **59 of 59 checkpoints agreed, rewinds
-      included, verdict "identical to the recording"** at 2026-07-09, stepping about 55 frames/s in a
+      included, verdict "identical to the recording"** at 2026-12-06, stepping about 55 frames/s in a
       sandbox that has only software GL. Rounding is not free and the page says so: the same seed and policy
       scored 1711 with a browser's aim and 2172 with an exact one, so the tools keep flying exact tapes and
       the viewer's read-out names which kind it is holding (`pointer rounded - every aim a whole pixel`, or
@@ -2606,7 +2606,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       left a hand out would be a tape that lies. It writes no checkpoints (a browser does not carry the digest);
       `tools/retime.js --stamp` replays the tape on its own clock and puts them in.
 
-      Measured in a real browser (2026-07-09, `.scratch/recorder-probe.mjs`): a real page on a real - badly
+      Measured in a real browser (2026-12-06, `.scratch/recorder-probe.mjs`): a real page on a real - badly
       software-rendered - clock, frames from 0 to the clamped 100 ms (`sim.maxFrameDt` is `0.1`, not the 50 ms
       this file has said before), 647 frames and 493 events of a person's keys and mouse, dying at 9.3 s;
       `save()` wrote the file; **`tools/replay.js --play` on the stamped tape said 10 of 10 checkpoints agreed,
