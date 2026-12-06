@@ -22720,3 +22720,46 @@ Open, unchanged: whether to recalibrate against *more* real faces (the recorded 
 box), and the standing note that a screenshot here is monospace, so any look-and-feel judgement from a
 sandbox screenshot is suspect - the owner's machine will render proportionally and slightly differently
 again.
+
+## Session 247 - a net over the whole HUD, and what a word's coordinates actually mean
+
+Yesterday's lesson was that a measuring stick can be quietly wrong. Today's was that a *fit test suite* can
+be quietly narrow: every fit test here owns one mark (clock row, cards, boss warning, award stack, lesson
+plate), each staged alone. Nobody had ever staged the busiest HUD a run draws and asked whether all of it
+is on the glass at once.
+
+So I wrote the boring probe: boot at 320x320, run the clock to the end of the boss schedule (auto-answering
+the card rack, because a rack stops the clock and a probe that wants a late run has to answer it like a
+player does), force the endless mark, the day, a challenge rule, a seven-figure score, the leech line, two
+award plates, and a standing boss - then list every word the frame painted with its box.
+
+**Result: nothing off the glass.** Boss name and `PHASE 1/3`, `VACUUM`, `LEECH`, `HULL`, `GUN PULSE`, the
+`LEVEL 49 · 1818/2545 XP` row, the FPS readout and both plates all sit inside 320 px. That is not a wasted
+session - it is the first evidence that those marks are fine *together*, and the net now runs on every
+`node --test` instead of living in `.scratch/`.
+
+**The one real finding was about the harness.** The first sweep shouted that a word ran to 1535 px in a 320
+px glass. It was the arena-pass `VACUUM` label, drawn under the camera: `x`/`y` in the word log are
+*arena metres* for anything painted in the world pass, so asking whether they are "on the glass" blames the
+camera for a word that is simply off to sea. The harness now records `at` (device-pixel landing) and
+`scale` with every word. Two things worth remembering: this harness's `view.DPR` is **2**, so `scale` alone
+does not identify a pass (every word came back at 2.0) - the frame's HUD pass is the transform that scales
+by DPR and **translates by nothing**, which is what `hudWords()` recognises; and every existing fit test
+measured `x`/`y` and so was already measuring the HUD pass, which is why none of them needed changing.
+
+Three tests, each proven to bite: off-glass at 320x320 (150 px of drift on the XP row trips it), XP row
+clear of the FPS readout at 320x300 (60 px trips it - the one pair written at the same height that had
+never been compared), and a roomy window keeping every mark the tight one is allowed to drop (refusing to
+draw the boss's phase trips it). The test also asserts its own coverage - `HULL`, `GUN PULSE`, `VACUUM`,
+`LEECH`, `PHASE 1/3`, an award plate, the clock and the XP row must all be present - so it cannot pass by
+painting nothing. Stands up in under half a second because the boss is stood by the schedule, not flown to.
+
+Mistake worth recording: my first mutation put `// MUT` at the end of a long call and broke the syntax - the
+same trap as the balance-table mutations a few sessions ago. Any mutation that must not change a line's
+shape should change only a value.
+
+Nothing shipped changed; the reference run is byte-identical at 74,371 and the suite is **2852 pass**. No
+release: a test tool and a test. Candidates this net now covers that it did not before: the vacuum meter,
+the leech meter, the boss bar's name and phase, the XP row, the FPS readout. What it still does not cover:
+world-pass words (deliberately), the DOM panels (hangar/codex/settings, which have their own spill tests),
+and touch controls (test/tutorial.test.mjs covers the thumb plate and the DASH button, not every label).
