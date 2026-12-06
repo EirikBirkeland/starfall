@@ -2360,6 +2360,24 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
       that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
 
+- [x] **One door into the loss of a hull, and it keeps all five promises.** 2026-12-06: session 230's rule was
+      that a warning says something; this is the harm side of the pair. `hitPlayer` in `game/player.js` is where a
+      hull goes down, and it does five things at once - it names what took the hull (which is why the over screen
+      can say), makes a sound, shakes the room, stops the frame for the longest freeze in the game, and opens the
+      grace period that stops two hulls going on one mistake. A hazard written anywhere else can cost hull in
+      silence: `world.player.hull--`, no cause, no freeze, no grace, and the next hit landing a frame later. So
+      `test/one-hull-door.test.mjs` holds three things: the only places a hull is written anywhere in `src` are
+      the hit, the death zero, the heal, and the run's own plating and challenge override (**five writes**
+      measured today); the door still does all five of its things; and every channel that knocks - **five of them,
+      a body, a shot, a beam, a blast and a boss's arm** - checks `isInvulnerable` in its own function first. All
+      three were proven to bite: a stray `ship.hull -= 0` in `blast.js`, deleting the door's `shakeIt`, deleting a
+      channel's grace check, and deleting a channel outright each fail exactly one test. Writing it turned up a
+      count that had been lying: `node --test` counts **every** file under a directory called `test` as a test
+      file, so the two shared helpers added last session were being run as empty passing tests and the suite total
+      was two more than the number of tests in it. They live in `tools/testing/` now (which is also where the new
+      `source-scan.mjs` went, so the two source-reading rules share one function slicer instead of writing their
+      own), and the honest number is **2785**.
+
 - [x] **Every warning the game gives, it gives out loud too.** 2026-12-06: the audio twin of session 220's
       tell-clock rule. A warning is the only span in which a player is being asked to decide, and the screen is a
       crowded place - a body mid-wind-up in a crowd, or in the Eclipse's night, is a shape that gets missed - so
@@ -2376,7 +2394,8 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       19 warnings silent, because the game names those sounds `markSound` and `wind.sound` rather than always
       `sound`, and a first version of the code scan called 9 of 11 silent because its enclosing-function slicing
       was broken. Both were fixed by reading the code rather than the shape of my scan's output. The second is that
-      the warning taxonomy is now one thing (`test/warning-taxonomy.mjs`) shared by the floor test and this one,
+      the warning taxonomy is now one thing (`tools/testing/warning-taxonomy.mjs`) shared by the floor test and
+      this one,
       and it gained `brace`: a swarmling pack's telegraph *is* its bunching, so `flock.brace` - 0.7 s - is the only
       warning that kind gives, and body warnings went from 4 to 5.
 

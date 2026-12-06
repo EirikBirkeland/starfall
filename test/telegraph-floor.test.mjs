@@ -25,7 +25,7 @@
  * it is called `aim`, `wind`, `warn`, `windup` or `fuse`. That catches `spit.wind.time`, `hunt.aim.time`,
  * `lock.aim.time`, `pulse.warn`, `flock.brace`, every boss `windup` and the arrival `warn.time`, and leaves
  * `beam.time`, `lunge.time`, `dive.time` and `rest.time` alone. `render/` may draw any of them; the promise is
- * about time. The classifier lives in `test/warning-taxonomy.mjs` so that
+ * about time. The classifier lives in `tools/testing/warning-taxonomy.mjs` so that
  * `test/announced-warning.test.mjs` measures the same set of rows and the two cannot drift apart.
  *
  * **The floors.** Bosses are held to `telegraphMin` itself, the game's own number - today 0.6 s against a
@@ -41,7 +41,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE } from '../src/game/balance.js';
-import { warningsIn } from './warning-taxonomy.mjs';
+import { warningsIn } from '../tools/testing/warning-taxonomy.mjs';
 
 const KIND_MIN = 0.4;        // seconds a body must give you to answer, as opposed to `telegraphMin` for bosses
 

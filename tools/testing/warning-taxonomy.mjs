@@ -16,6 +16,9 @@
  * telegraph, and is the bunching itself rather than anything drawn on top of it"), so the only warning that kind
  * gives is measured by that key. `CUE_ASK` is how the sim asks for a sound: `cues.js` exports the three kinds of
  * cue, and `kinds.js` wraps the common one in `shout`.
+ *
+ * This lives under `tools/testing/` rather than `test/` because `node --test` counts every file under a directory
+ * called `test` as a test file, so a helper sitting there passes vacuously and adds itself to the total.
  */
 
 export const WARNER = /^(windup|warn|aim|wind|fuse|brace)$/;

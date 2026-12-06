@@ -21950,3 +21950,41 @@ release question arises. A next step this suggests, if the same question is wort
 every attack that *lands* also has an impact cue, which is the same shape of rule with the pairing reversed.
 Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE
 by keyboard, real-GPU plate.
+
+## Session 231 - one door into the loss of a hull, and the suite count was lying by two
+
+Session 230's rule was that every warning says something. The reversed question is the one that matters more
+expensively: when something *lands*, does the player get told? `hitPlayer` in `game/player.js` turned out to be a
+single door that does five things at once - names what took the hull (`noteHullLoss`, which is why the over screen
+can say a killer's name), makes a sound, shakes the room, stops the frame for the longest freeze in the game, and
+opens the grace period. Which is the good news. The bad news is that nothing stopped a future hazard from doing
+`world.player.hull--` somewhere of its own: no cause on the over screen, no sound, no freeze, no shake, and - worst
+of the five - no grace, so the next contact lands the very next frame and one mistake costs two hulls.
+
+**`test/one-hull-door.test.mjs`, three rules, all proven to bite.** The only writes to a hull anywhere under `src`
+are the hit itself, the zeroing when the last one goes, the heal, and the two the run does to itself at the start
+(plating, and a challenge's one-hull override) - five writes, measured today. The door still contains all five
+promises (`noteHullLoss`, a cue, `shakeIt`, `hitStop`, `.invuln =`). And every channel that knocks - five of them:
+a body, a shot, a beam, a blast, a boss's arm - asks `isInvulnerable` in its own function first. The bite-checks
+were a stray `ship.hull -= 0` added in `blast.js`, deleting the door's `shakeIt`, deleting `blast.js`'s grace
+check, and deleting `enemyshots.js`'s call outright; each failed exactly one test and no more, which is what tells
+you the three rules are three different rules. Like the other source rules it cannot see an indirection (a helper
+that takes the ship and writes its hull); it catches the shape the mistake actually takes, which is a new file
+reaching into `player.hull`.
+
+**To write it I needed the function slicer from last session's test, so it is shared now**: `tools/testing/source-scan.mjs`
+(`jsFiles`, `walkJs`, `functionsOf`, `enclosing`, `bodyOf`, `scan`), with `announced-warning` refactored onto it and
+its own local copies deleted. Two rules that read the sim's text should not each own a slightly different reader.
+
+**And the suite count was lying by two.** `node --test` treats *every* file under a directory named `test` as a
+test file - not just `*.test.mjs` - so `warning-taxonomy.mjs`, added last session, had been running on its own as an
+empty passing test, and `source-scan.mjs` would have done the same: the total was 2787 where the real number of
+tests is **2785**. Both helpers now live in `tools/testing/`, which is outside `test/` and so is not collected, and
+both files say why in their headers so nobody moves them back for tidiness. **Rule for future sessions: a helper
+that a test imports must not live under `test/`, or it joins the count as a vacuous pass and the number stops
+meaning tests.** Worth knowing when comparing session totals: anything at or above session 230's 2783 may include
+phantoms; 2785 is the first honest one.
+
+No shipped code was touched, so the ride-out list is unchanged at five items and nothing is owed a release.
+Owner-gated list unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by
+keyboard, real-GPU plate.
