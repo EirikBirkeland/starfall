@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.55",
+    "date": "2026-12-06",
+    "released": "2026-12-06T14:05:01.425Z",
+    "summary": "the level and XP line shifts clear of the DASH button on narrow phones, and the touch layout is measured at every phone size",
+    "added": 328,
+    "removed": 7,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.54",
     "date": "2026-12-06",
     "released": "2026-12-06T13:31:11.583Z",
