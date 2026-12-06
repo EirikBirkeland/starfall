@@ -1,5 +1,22 @@
 # Starfall — changelog
 
+## 1.9.52 — 2026-12-06
+Award plates that the window cannot hold are not put up half-off the page.
+- The game refuses a fifth award plate at once, because a pile is unreadable. What nothing had asked is
+  how **tall the window** was: four plates start 104 px down and end **336 px down the glass**, which is
+  past the 320 px the frame refuses to report under — and is the height of a phone lying on its side. So
+  on a short window the fourth plate’s line about what you earned the award for was painted below the
+  page, and on a narrow window every plate sat flush against both edges, which reads as a band across
+  the glass rather than a plate. It matters at exactly the wrong moments: awards come in bunches at the
+  times bosses arrive, so `FIVE MINUTES` and the Warden’s alarm are announced in the same second.
+- **A plate must now fit the glass it is drawn on**: it keeps a margin at either side, and it comes to
+  rest above the room the XP bar owns at the bottom — one shared number for “the bottom of the glass is
+  spoken for”, rather than two that could drift. A plate that is not shown is not an award lost: it is
+  banked the moment it is earned, and the ending card still writes the whole list out.
+- A new test lays four plates at five window sizes and demands of every one that it is inset from the
+  edges and clear of the XP bar — and that a window with the height still shows all four.
+- 2,839 tests green; the reference run is **74,371** / level 56 / 3,892 kills — unchanged.
+
 ## 1.9.51 — 2026-12-06
 The alarm that names a boss now fits the screen it is shouted on.
 - Before a boss arrives the arena puts up its name, `INCOMING`, and one line about what the fight does.
