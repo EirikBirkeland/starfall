@@ -133,6 +133,55 @@ test('the room it leaves lit is big enough to be a fair one', () => {
   assert.ok(DARK.light.body > 2, 'the sun is lit to less than twice its own radius: that is a hole');
 });
 
+/**
+ * The test above prices the night against a body that walks the whole way. Four attacks in the game do not walk
+ * the whole way, and for each of them the warning is built out of the same numbers as the harm - which is what
+ * makes this arguable from the table at all (`drawTelegraphs` in render/entities.js draws its line out of
+ * `lungeReach` for exactly that reason).
+ *
+ * Looked for in a real night first, and not found: seed 20261006, aware hand flown to the end of the Eclipse
+ * (2026-12-06), which gave 21.6 s with the room dark, a crowd that peaked at 4 bodies and **no telegraph running
+ * at all** in any of 1295 dark frames - the director holds waves while a boss is out (game/waves.js), so the
+ * night is fought against leftovers. That is why these are arithmetic rather than observations: the runs did not
+ * have to hold them up.
+ */
+test('the light it leaves shows what arrives any way other than walking', () => {
+  const dart = BALANCE.kinds.darter;
+  // `lungeReach` in game/kinds.js, at the darter's own base speed: scaling a darter up makes it reach further,
+  // which pulls the far end of its warning *nearer* to you, so the base row is the worst case, not the kindest.
+  const lunge = dart.speed * dart.hunt.lunge.mul * dart.hunt.lunge.time;
+  // A hunt cannot begin outside `commit`, and the warning is a line drawn from there towards you for as far as
+  // the lunge will actually go - so the most a darter can hide is a lit tip at `commit - lunge` px out, and it
+  // has to be well inside the light for the last part of the charge to be seen rather than felt.
+  assert.ok(dart.hunt.commit - lunge < DARK.light.ship * 0.75,
+    `a darter committing at its furthest (${dart.hunt.commit} px) lights its warning line only ${Math
+      .round(dart.hunt.commit - lunge)} px out, in a room lit to ${DARK.light.ship} px`);
+
+  // A swarmling's telegraph is the pack bunching up, which it does at `keep * braceKeep` px from the ship -
+  // well inside the light, so however fast the dive that follows is, it was announced from a lit place.
+  const flock = BALANCE.kinds.swarmling.flock;
+  assert.ok(flock.keep * flock.braceKeep < DARK.light.ship,
+    `a pack braces ${Math.round(flock.keep * flock.braceKeep)} px out, outside the room's light`);
+
+  // A sniper's lock is a band drawn edge to edge across the arena and through the ship (render/entities.js
+  // `drawLocks`), so part of it is always in the light whatever the range it locked at - and the hold on it is
+  // the warning, which has to be a whole one.
+  assert.ok(BALANCE.kinds.sniper.lock.aim.time >= BALANCE.bosses.telegraphMin,
+    'a sniper lock is held for less than the game\'s own telegraph floor');
+
+  // A spitter spits from just outside the light (`far` is 330 px against a room lit to 300), and what makes
+  // that fair is the shot itself: it carries its own light and has the whole of its flight to say it is coming.
+  const spit = BALANCE.kinds.spitter.spit;
+  assert.ok(spit.range.far / spit.shot.speed >= BALANCE.bosses.telegraphMin,
+    `a spit crosses the arena in ${(spit.range.far / spit.shot.speed).toFixed(2)}s, under a telegraph`
+    + ' - you would be told about it too late to be asked to move');
+
+  // A pulsar's mark is the ground the blast will be, so a mark aimed at the ship is in the ship's own light by
+  // construction; what the night cannot be allowed to shorten is the fuse on it.
+  assert.ok(BALANCE.kinds.pulsar.pulse.warn >= BALANCE.bosses.telegraphMin,
+    'a pulsar fuse is shorter than the game\'s own telegraph floor');
+});
+
 // ---------------------------------------------------------------------------
 // The ramp
 // ---------------------------------------------------------------------------

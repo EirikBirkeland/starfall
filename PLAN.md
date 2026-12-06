@@ -2360,6 +2360,24 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
       that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
 
+- [x] **The night cannot eat a promise that does not walk.** 2026-12-06: `render/darkness.js` punches holes for
+      the ship, every shot and bullet, the boss's own bodies, its door, its blades and its call marks - and covers
+      up everything else in the world pass, including a body mid-telegraph. `test/darkness.test.mjs` already priced
+      the lit circle (`light.ship`, 300 px) against the fastest thing that *walks* at you, but four attacks do not
+      walk the whole way, and the question of whether the dark swallows one of their warnings is a fairness
+      question, so it was looked for before it was argued. Looked: seed 20261006, aware hand flown past the end of
+      the Eclipse, every frame sampled - 1295 frames of dark, a crowd that peaked at 4 bodies, and **not one
+      telegraph running** (a director that holds waves while a boss is out, in game/waves.js, means the night is
+      fought against leftovers). Argued: each of the four is built out of the same numbers as its own harm, so the
+      table settles it. A darter cannot begin a hunt outside `hunt.commit` (430 px) and its warning line is drawn
+      as far as the lunge actually goes (243.4 px at base speed), so the furthest out its lit tip can be is 186.6 px
+      - and scaling a darter up only pulls that tip nearer. A swarmling's telegraph is its pack bunching, which it
+      does at `keep * braceKeep` = 31 px from the ship, so the dive was announced from inside the light however
+      fast it is. A sniper's band is drawn edge to edge through the ship - `drawLocks` says a player who cannot see
+      the sniper is still entitled to see the line - and its lock holds for 1.25 s. A spitter spits from 330 px,
+      just outside the light, but its shot carries its own light and takes 1.22 s to arrive. All four are
+      `test/darkness.test.mjs`'s now, each one proven to bite by breaking its row.
+
 - [x] **The telegraph floor was a sentence in the table; it is a test now.** 2026-12-06:
       `BALANCE.bosses.telegraphMin` promises "nothing a boss does may land less than this far after it was shown.
       Every phase of every boss is held to it", and nine rows say they are held to it - and **nothing read the

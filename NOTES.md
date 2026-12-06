@@ -21849,3 +21849,56 @@ carries something a player can see.
 Suite: **2779 pass, 0 fail** (+1 in each of `test/turret.test.mjs` and `test/mines.test.mjs`). Owner-gated list
 unchanged: closing-speed term and its whole-deck requote, replay viewer watch-or-prove, TRIBUTE by keyboard,
 real-GPU plate.
+
+## Session 229 - the night, and the promises that do not walk
+
+`render/darkness.js` keeps a promise in its own comment: *"a promise the dark has eaten is no promise, and
+`bosses.telegraphMin` does not care how dark it is."* Session 226 made `telegraphMin` a test; this one went after
+the other half of the sentence. The night is a **veil laid over the whole world pass** (renderer.js puts
+`drawDarkness` after the world and before the interface), and it punches holes for the ship, every shot and
+bullet, the boss's own bodies, its door, its blades and its call marks. Everything else - including a body
+mid-telegraph - is simply covered. `test/darkness.test.mjs` already argued that the lit circle (300 px) is big
+enough to see the fastest thing that *walks* at you, which left the attacks that do not walk: a darter's lunge,
+a swarm's dive, a sniper's beam, a spitter's spit, a pulsar's mark.
+
+**Looked before argued.** A headless audit (`.scratch/night-audit.mjs`) flew seed 20261006 with the aware hand
+past the end of the Eclipse and, on every frame the room was dark, asked which bodies were running a telegraph
+and how near the ship the *nearest part of that warning* came. Result: **1295 frames of dark (21.6 s), a crowd
+that peaked at 4 bodies, and no telegraph ran at all.** That is not luck, it is `game/waves.js` holding the
+director while a boss is on the field - the night is fought against leftovers, and there were four of them.
+
+Three bugs in my own measurement came out before any of that could be believed, and all three were the same
+mistake AGENTS warns about - guessing a shape instead of reading it: `game.enemies.count` is not a thing (the
+count is `.length`, which came back as NaN and made an empty loop look like a clean result); sampling once a
+second can sit straight through a 0.45 s lunge; and a swarm's telegraph clock lives on the *pack* in
+`game/flock.js`, not on the body, so my first "no telegraphs" reading would have missed every dive in the game.
+The version that counted had `isAiming`, `isLocking`, `isLunging` and `markOf` from `kinds.js` and `isBraced`,
+`isDiving` from `flock.js`, and measured a warning as its nearest point rather than its owner's position: a
+darter's line reaches toward you for `lungeReach`, a pulsar's mark is the ground it will blast, a sniper's band
+crosses the arena and you.
+
+**Then argued, because the table already settles it.** Each of those attacks is drawn from the same numbers that
+move it, so the fairness is arithmetic: a darter cannot begin a hunt outside `hunt.commit` (430 px) and its
+warning line is exactly as long as its lunge (243.4 px at base speed), so its lit tip can never be further than
+**186.6 px** out in a room lit to 300 - and a difficulty-scaled darter reaches *further*, which pulls the tip
+nearer, so the base row is the worst case. A pack bunches at `keep * braceKeep` = **31 px**, so a dive is
+announced from inside the light. A sniper's band is drawn edge to edge through the ship (`drawLocks` says a
+player who cannot see the sniper is still entitled to see the line) and is held 1.25 s. A spitter spits from
+330 px - just outside the light - but its shot carries its own light and takes **1.22 s** to cross. A pulsar's
+mark is the place the blast will be, so a mark aimed at you is in your own light by construction, and its fuse
+is 0.9 s against a 0.6 s floor. All of it is one test now,
+`test/darkness.test.mjs` - "the light it leaves shows what arrives any way other than walking" - and each claim
+was proven to bite by breaking its row: commit 430→900, `braceKeep` 0.34→4, sniper aim 1.25→0.3, spit shot
+speed 270→700 each fail it. No shipped code changed: the game was already fair here, and now it says so in a
+test that fails if someone edits it unfair.
+
+**The mutation trap bit me again, and this time I caught it because of the ritual.** My bite-check for the spitter
+read `s.replace("shot: { speed: 270, radius: 4.5", "shot: { speed: 700, radius: 4.5, // MUT")`, which commented
+out the rest of that object literal, broke `balance.js`'s syntax, and made the whole test file fail to load - a
+"failure" that had nothing to do with my assertion. That is session 221's trap wearing a different hat, and it is
+why `tools/mutate.js` mutates the table in memory at all. For hand mutations the rule now used here: change the
+value and nothing else, then `node --check` the file and `git diff --stat` it before believing a single thing the
+test run says. Two of the four bite-proofs were re-run after that; one of them had silently not applied at all.
+
+Suite: **2780 pass, 0 fail** (+1). Owner-gated list unchanged: closing-speed term and its whole-deck requote,
+replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
