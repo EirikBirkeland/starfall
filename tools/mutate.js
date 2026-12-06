@@ -2,7 +2,8 @@
 // One bad number in a row, fed to the game one flight at a time.
 //
 //   node tools/mutate.js                                    the whole sweep: every kind, every field, three bad values
-//   node tools/mutate.js --kinds drifter,weaver             a few kinds
+//   node tools/mutate.js --table weapons                    the gun rows instead (or --table ships, or all)
+//   node tools/mutate.js --kinds drifter,weaver             a few kinds of the body table
 //   node tools/mutate.js --fields hull,radius               a few fields
 //   node tools/mutate.js --values 0,-1                      which bad values to try
 //   node tools/mutate.js --seconds 20 --seed 20261006       a longer flight, a named seed
@@ -56,6 +57,41 @@ export const DEFAULT_FIELDS = ['hull', 'radius', 'speed', 'from', 'weight', 'cos
 // what actually went wrong).
 export const DEFAULT_VALUES = [0, -1];
 
+/**
+ * The tables the sweep can read, the numbers in each that a body's or a gun's or a ship's behaviour is actually
+ * made of, and the rig a mutant of that table is flown on. Every row here is one the hangar or the wave director
+ * can put into a run, so every mutant is a mistake somebody could really make in a file they were editing.
+ *
+ * The rig matters: mutating a gun row while flying some *other* gun asks a question nobody cares about, so a
+ * weapon mutant is flown on its own gun and a ship mutant on its own ship. The body table is flown on the
+ * reference rig and gets its bodies from `plant` below.
+ */
+export const TABLES = {
+  kinds: {
+    rows: BALANCE.kinds,
+    fields: DEFAULT_FIELDS,
+    rig: () => ({ ship: 'wisp', weapon: 'pulse' }),
+  },
+  weapons: {
+    rows: BALANCE.weapons,
+    fields: ['fireRate', 'pellets', 'damage', 'speed', 'life', 'spread', 'knockback', 'recoil', 'gap'],
+    rig: (row) => ({ ship: 'wisp', weapon: row }),
+  },
+  ships: {
+    rows: BALANCE.ships,
+    fields: ['hull', 'maxHull', 'maxSpeed', 'dashCooldown'],
+    rig: (row) => ({ ship: row, weapon: 'pulse' }),
+  },
+};
+
+/** Which table a mutant belongs to - the body table when it did not say. */
+export function tableOf(mutant) {
+  const name = mutant.table || 'kinds';
+  const table = TABLES[name];
+  if (table === undefined) throw new Error('the sweep cannot read a table called ' + name);
+  return table;
+}
+
 const HARD = 'hard';           // the game broke
 const SOFT = 'soft';           // the row would be a mistake; the game stayed on its feet
 const SKIPPED = 'skipped';     // never flown, because a mutant before it took the game down
@@ -64,6 +100,7 @@ const UNTESTED = 'untested';   // flew, but that kind never turned up, so the mu
 export function readArgs(argv) {
   const opts = {
     kinds: null, fields: null, values: DEFAULT_VALUES, seed: 20261006, seconds: 12,
+    tables: ['kinds'],
     plant: 10, plantAt: 90,
     prove: false, strict: false, quiet: false,
   };
@@ -71,6 +108,13 @@ export function readArgs(argv) {
     const key = argv[i];
     const next = () => argv[++i];
     if (key === '--kinds') opts.kinds = next().split(',');
+    else if (key === '--table') {
+      const wanted = next();
+      opts.tables = wanted === 'all' ? Object.keys(TABLES) : wanted.split(',');
+      for (const name of opts.tables) {
+        if (TABLES[name] === undefined) throw new Error('the sweep cannot read a table called ' + name);
+      }
+    }
     else if (key === '--fields') opts.fields = next().split(',');
     else if (key === '--values') opts.values = next().split(',').map(Number);
     else if (key === '--seed') opts.seed = Number(next());
@@ -102,16 +146,12 @@ function crowdLines(game) {
 }
 
 /**
- * The four checks, run on every frame of one mutant's flight. Findings go into `report`, and each kind of
- * finding is told once: a body with no hull says it on every frame it stands there, and repeating it 700 times
- * would bury everything else the flight found.
- */
-/**
  * Bodies of the mutated kind, put where the flight is about to meet them. Without this the wave director decides
  * what a mutant gets to touch, and at a window short enough to fly 176 of them that means most kinds never turn
  * up - 144 of 176 mutants went unexercised at eight seconds when this was first measured. Half go on the glass
  * and half off it, because the off-screen arrows are a different piece of the painter and one of them is where
- * a lost body used to be found first.
+ * a lost body used to be found first. A mutant of the gun or ship table gets an ordinary body to shoot at, since
+ * its own row is the thing under test.
  */
 function plant(world, row, count) {
   const ship = world.player;
@@ -121,14 +161,27 @@ function plant(world, row, count) {
   }
 }
 
+/**
+ * The checks, run on every frame of one mutant's flight. Findings go into `report`, and each kind of finding is
+ * told once: a body with no hull says it on every frame it stands there, and repeating it 700 times would bury
+ * everything else the flight found. Two numbers are collected quietly on the way through - how many shots were in
+ * the air at once, and how far the ship got from where it started - because a gun that never fires and a ship
+ * that never moves are both perfectly finite, and only the flight can tell.
+ */
 function inspector(report, row) {
   const told = new Set();
+  let from = null;
   const tell = (key, kind, note) => {
     if (!told.has(key)) { told.add(key); report.notes.push(note); }
     if (kind === HARD || report.kind === null) report.kind = kind;
   };
   return (game) => {
     const ship = game.player;
+    if (from === null) from = { x: ship.x, y: ship.y };
+    const gone = Math.hypot(ship.x - from.x, ship.y - from.y);
+    if (Number.isFinite(gone) && gone > report.travelled) report.travelled = gone;
+    const air = game.world.bullets.count;
+    if (air > report.shots) report.shots = air;
     if (!Number.isFinite(ship.x) || !Number.isFinite(ship.y)) tell('ship', HARD, 'the ship lost its coordinates');
     const lines = crowdLines(game);
     if (game.enemies.length > lines.flood) {
@@ -156,27 +209,54 @@ function inspector(report, row) {
  */
 function driver(opts, report, mutant) {
   const check = inspector(report, mutant.row);
+  const prey = mutant.table === undefined || mutant.table === 'kinds' ? mutant.row : 'drifter';
   let frames = 0;
   return (game) => {
     frames++;
-    if (opts.plant > 0 && frames === opts.plantAt) plant(game.world, mutant.row, opts.plant);
+    if (opts.plant > 0 && frames === opts.plantAt) plant(game.world, prey, opts.plant);
     check(game);
   };
 }
 
 /** Write a mutant over the table, or take it back off again. */
 function applyPatch(mutant, value) {
-  BALANCE.kinds[mutant.row][mutant.field] = value;
+  tableOf(mutant).rows[mutant.row][mutant.field] = value;
 }
 
-/** What counts as having flown at all: frames advanced, and a score that is a number. */
-function judgeFlight(report, run) {
-  if (report.kind === HARD || report.kind === SOFT) return;
+/**
+ * What a finished flight says about the row it flew. A flight that ended in under a second is a mistake in the
+ * table rather than a fault in the game - a ship whose own `hull` is zero dies on the first frame, which is
+ * exactly the kind of thing the sweep should name and not treat as the game failing - so only a flight that never
+ * started at all, or one whose score is not a number, is hard.
+ *
+ * Each table then gets the question that belongs to it: a gun has to have fired and have killed, a ship has to
+ * have moved. Both of those are perfectly finite numbers when they go wrong, which is why they cannot be caught
+ * by a frame check at all.
+ */
+function judgeFlight(report, run, mutant, opts) {
   const frames = run && run.frames ? run.frames : 0;
-  if (frames < 60) { report.kind = HARD; report.notes.push('the flight ran only ' + frames + ' frames'); return; }
-  if (!(run.stats && Number.isFinite(run.stats.score))) {
-    report.kind = HARD;
-    report.notes.push('no score came back');
+  if (report.kind === null) {
+    if (frames === 0) { report.kind = HARD; report.notes.push('the flight never started'); }
+    else if (frames < 60) { report.kind = SOFT; report.notes.push('the run was over in ' + frames + ' frames'); }
+    else if (!(run.stats && Number.isFinite(run.stats.score))) {
+      report.kind = HARD;
+      report.notes.push('no score came back');
+    }
+  }
+  if (report.kind !== null) return;
+  const table = mutant.table || 'kinds';
+  if (table === 'weapons') {
+    // The question a gun row has to answer is whether it still takes anything down. How it does that is its own
+    // business - pulse and scatter throw pooled shots, arc and lance do not - so the shot count is only ever a
+    // diagnostic in the message, never the verdict: an unmoved `arc` has no shot in the air either and is fine.
+    if (run.stats.kills === 0) {
+      report.kind = SOFT;
+      report.notes.push('the gun did no damage in ' + opts.seconds + 's (' + report.shots
+        + ' shot(s) were in the air at the busiest moment)');
+    }
+  } else if (table === 'ships' && report.travelled < 1) {
+    report.kind = SOFT;
+    report.notes.push('the ship never moved from where it started');
   }
 }
 
@@ -189,42 +269,52 @@ function judgeFlight(report, run) {
  */
 export async function flyAll(opts, mutants) {
   for (const mutant of mutants) {
-    if (BALANCE.kinds[mutant.row] === undefined) throw new Error('no kind row is called ' + mutant.row);
-    if (!(mutant.field in BALANCE.kinds[mutant.row])) {
+    const table = tableOf(mutant);
+    if (table.rows[mutant.row] === undefined) {
+      throw new Error('no row in the ' + (mutant.table || 'kinds') + ' table is called ' + mutant.row);
+    }
+    if (!(mutant.field in table.rows[mutant.row])) {
       throw new Error('the ' + mutant.row + ' row has no ' + mutant.field + ' to mutate');
     }
   }
   const reports = mutants.map((m) => ({
-    label: m.row + '.' + m.field + ' = ' + String(m.value),
-    row: m.row, field: m.field, value: m.value,
-    kind: null, notes: [], touched: 0,
+    label: (m.table && m.table !== 'kinds' ? m.table + '/' : '') + m.row + '.' + m.field + ' = '
+      + String(m.value),
+    row: m.row, field: m.field, value: m.value, table: m.table || 'kinds',
+    kind: null, notes: [], touched: 0, shots: 0, travelled: 0,
   }));
-  const originals = mutants.map((m) => BALANCE.kinds[m.row][m.field]);
+  const originals = mutants.map((m) => tableOf(m).rows[m.row][m.field]);
   let lastBack = -1;
+  const judge = (i, summary) => {
+    judgeFlight(reports[i], summary, mutants[i], opts);
+    // A mutant on a kind the window never met is not a pass. This is the difference between "the game stood
+    // it" and "nothing happened", and at 12 seconds only the first two kinds have turned up. Only the body
+    // table can fail this way: a gun row and a ship row are in the run by definition.
+    if (reports[i].kind === null && reports[i].touched === 0 && mutants[i].table !== 'weapons'
+      && mutants[i].table !== 'ships') {
+      reports[i].kind = UNTESTED;
+      reports[i].notes.push('no ' + mutants[i].row + ' turned up in ' + opts.seconds + 's');
+    }
+    reports[i].judged = true;
+  };
   applyPatch(mutants[0], mutants[0].value);
   try {
-    const results = await playBatches(
-      mutants.map((unused, i) => ({
-        seeds: [opts.seed], ship: 'wisp', weapon: 'pulse', maxSeconds: opts.seconds,
-        policy: 'aware',
+    await playBatches(
+      mutants.map((unused, i) => Object.assign({
+        seeds: [opts.seed], maxSeconds: opts.seconds, policy: 'aware',
         onFrame: driver(opts, reports[i], mutants[i]),
-      })),
-      (ignored, i) => {
+      }, tableOf(mutants[i]).rig(mutants[i].row))),
+      // Judged here, as each batch lands, and not afterwards from the returned summaries: a mutant that
+      // takes the game down throws out of `playBatches` and the summaries of everything that flew before it
+      // are gone with it - which silently dropped the run's own verdicts for the whole sweep before it, until
+      // a known-bad riding at the end of the list made 26 of 49 findings disappear (session 225).
+      (summaries, i) => {
         lastBack = i;
+        judge(i, summaries.flat()[0]);
         applyPatch(mutants[i], originals[i]);
         if (i + 1 < mutants.length) applyPatch(mutants[i + 1], mutants[i + 1].value);
       },
     );
-    const runs = results.flat();
-    reports.forEach((report, i) => {
-      judgeFlight(report, runs[i]);
-      // A mutant on a kind the window never met is not a pass. This is the difference between "the game
-      // stood it" and "nothing happened", and at 8 seconds only the first two kinds have turned up.
-      if (report.kind === null && report.touched === 0) {
-        report.kind = UNTESTED;
-        report.notes.push('no ' + mutants[i].row + ' turned up in ' + opts.seconds + 's');
-      }
-    });
   } catch (err) {
     const at = lastBack + 1;
     reports[at].kind = HARD;
@@ -235,18 +325,36 @@ export async function flyAll(opts, mutants) {
     for (let i = at + 1; i < reports.length; i++) reports[i].kind = SKIPPED;
   } finally {
     mutants.forEach((m, i) => applyPatch(m, originals[i]));
+    // Anything that finished without being judged - which should be nothing, since every finished batch
+    // reports itself - is said out loud rather than left looking like a pass.
+    reports.forEach((report, i) => {
+      if (report.judged || report.kind !== null) return;
+      report.kind = HARD;
+      report.notes.push('the flight came back with no verdict, which is a tool bug, not a clean row');
+    });
   }
   return reports;
 }
 
-/** Every mutant the options ask for, in a fixed order so two runs can be compared line by line. */
+/**
+ * Every mutant the options ask for, in a fixed order so two runs can be compared line by line. Rows that are not
+ * rows (`BALANCE.weapons.rateMax` is a ceiling, not a gun) and fields a particular row does not carry are
+ * skipped: mutating a number the row never had is a different mistake, and `test/row-numbers.test.mjs` is where
+ * that one is caught.
+ */
 export function mutantsFor(opts) {
-  const kinds = opts.kinds || Object.keys(BALANCE.kinds);
-  const fields = opts.fields || DEFAULT_FIELDS;
   const out = [];
-  for (const row of kinds) {
-    for (const field of fields) {
-      for (const value of opts.values) out.push({ row, field, value });
+  for (const name of opts.tables) {
+    const table = TABLES[name];
+    const rows = opts.kinds && name === 'kinds' ? opts.kinds : Object.keys(table.rows);
+    const fields = opts.fields || table.fields;
+    for (const row of rows) {
+      const rowValues = table.rows[row];
+      if (rowValues === undefined || typeof rowValues !== 'object') continue;
+      for (const field of fields) {
+        if (!(field in rowValues)) continue;
+        for (const value of opts.values) out.push({ table: name, row, field, value });
+      }
     }
   }
   return out;

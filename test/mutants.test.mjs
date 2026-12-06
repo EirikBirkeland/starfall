@@ -23,13 +23,16 @@ import { flyAll, judgeProbes, controlMutant, POISONS } from '../tools/mutate.js'
 
 const OPTS = { seed: 20261006, seconds: 12, plant: 10, plantAt: 90 };
 
-// A slice with one slow body and one fast one, over the three numbers that a body's shape is made of.
+// A slice with one slow body and one fast one, over the three numbers that a body's shape is made of, plus one
+// gun that has had its damage taken away and one ship that has had its speed taken away.
 const SAMPLE = [];
 for (const row of ['drifter', 'tank']) {
   for (const field of ['hull', 'radius', 'speed']) {
     for (const value of [0, -1]) SAMPLE.push({ row, field, value });
   }
 }
+SAMPLE.push({ table: 'weapons', row: 'pulse', field: 'damage', value: 0 });
+SAMPLE.push({ table: 'ships', row: 'wisp', field: 'maxSpeed', value: 0 });
 
 // The control goes first so it flies whatever happens; the known-bads go last, because one of them (a speed
 // that is not a number) can take the game down on the grid's own assertion, and nothing must be hidden by it.
@@ -59,4 +62,21 @@ test('a hull that is not a hull is still noticed', () => {
     assert.equal(report.kind, 'soft', report.label + ' should read as a mistake in the table, not a crash');
   }
   assert.ok(sampled.some((r) => r.kind === null), 'the whole sample read as bad, which is how a broken checker looks');
+});
+
+/**
+ * The gun and the ship each get one question of their own, and both answers have to come back even though a
+ * later flight in this same list - the speed-that-is-not-a-number poison - can take the game down. Verdicts
+ * used to be read out after the whole flight list came back, and a throw in it threw the summaries away with
+ * it, so 26 of 49 findings quietly vanished whenever `--prove` was asked for; each batch is judged as it
+ * lands now, and this is the assertion that keeps it that way.
+ */
+test('a gun that cannot damage and a ship that cannot move are both named', () => {
+  const dead = sampled.find((r) => r.table === 'weapons');
+  assert.equal(dead.kind, 'soft', dead.label + ' should read as a gun that did no damage');
+  assert.match(dead.notes.join(' '), /did no damage/);
+
+  const still = sampled.find((r) => r.table === 'ships');
+  assert.equal(still.kind, 'soft', still.label + ' should read as a ship that never moved');
+  assert.match(still.notes.join(' '), /never moved/);
 });

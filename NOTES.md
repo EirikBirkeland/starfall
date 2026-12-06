@@ -21657,3 +21657,51 @@ checked: blind the inspector and two of the three fail; put the old `hp <= 0` gu
 that reads a body row - and worth running after, since the sweep's value is highest on a table someone just
 edited. Owner-gated list unchanged: closing-speed term and its requote, replay viewer watch-or-prove, TRIBUTE by
 keyboard, real-GPU plate.
+
+## Session 225 - the sweep learns guns and ships, and turns up a division and a lie about its own results
+
+Session 224's sweep only read the body table, which left the two tables a person actually edits numbers in - a
+gun's cadence and damage, a ship's hull and speed - untouched by anything. They read now (`--table weapons`,
+`--table ships`, or `--table all`), each mutant flown on *its own* gun or ship, because mutating a gun row while
+flying some other gun asks a question nobody cares about.
+
+**Each table needed its own question, not just its own rows.** For a gun the question is "did it still take
+anything down" - and the first version of that check was wrong: it asked whether a shot had been in the air, and
+`arc` and `lance` have no pooled shot to count, so six of their mutants were being blamed for a thing that is
+normal for them. The shot count stayed, but only as a diagnostic in the message ("the gun did no damage in 12s
+(0 shot(s) were in the air at the busiest moment)"), which is the sentence that tells you *which* half of the gun
+is dead. For a ship the question is "did it move", because a `maxSpeed` of zero is a run that stands there and is
+not a crash. And "the flight ran under a second" came down from a game failure to a degenerate row: a ship whose
+own `hull` is zero dies on frame one, which is exactly the kind of thing the sweep should name rather than treat
+as the game's fault.
+
+**Full sweep, `--table all --prove --seconds 12`, 2026-12-06: 290 mutants flown, none fatal, 49 degenerate rows**
+(23 body, 21 gun, 5 ship) in about 43 s. It found one thing in the game and one in the tool.
+
+**In the game:** `player.js` clamps the steering vector with `targetX *= ship.maxSpeed / wanted`, guarded by
+`if (wanted > ship.maxSpeed)`. Every shipped ship has a ceiling above zero, so the guard never ran for a still
+ship - and with a negative ceiling, `0 > -1` is true, so the standing-still case *did* run, divided by zero, and
+`0 * -Infinity` is NaN. The ship's velocity went NaN the frame the sticks were let go, and the next shot out of
+the muzzle asked the broad phase about a place that is not anywhere ("a circular query needs finite numbers, got
+NaN,NaN r=3.5", from `core/grid.js`, which is a good message and got the blame for a bug three steps upstream).
+`wanted > 0` is part of the clamp now. It cannot change anything for a ceiling above zero - the old test already
+implied it - and the reference run is unchanged at `74371`, which is the proof rather than an argument.
+
+**In the tool:** verdicts were being read out *after* the whole flight list came back. A mutant that throws throws
+out of `playBatches`, and the summaries of everything that had flown before it went out with it - so asking for
+`--prove` silently dropped **26 of 49 findings**, because one of the three known-bads is the NaN speed and it does
+throw, on the grid's assertion. Each batch is judged in `onBatch`, as it lands. `test/mutants.test.mjs` now carries
+the gun and ship assertions specifically so that a later flight's throw cannot hide them again; deleting the
+per-batch call makes all four of its tests fail, which I checked rather than assumed. This is the second time in
+three sessions that a *checker* was the thing that was wrong (session 221's mutation, session 225's judging order),
+and both were caught only because something independently known-bad was riding along - which is the argument for
+keeping `--prove` on by habit and not just when debugging.
+
+Suite: **2773 pass, 0 fail**. Sweep: 43 s at `--table all --prove --seconds 12`, worth running after any edit to
+`BALANCE.weapons`, `BALANCE.ships` or `BALANCE.kinds`.
+
+**Unreleased shipped hardening is now three deep** - the `hp > 0` gates (session 221), the arrow painter's
+finite-position skip (session 224) and this clamp (session 225). All three are unreachable from any row the table
+can express and none moved a number, so none cost a release of its own; the next release note should name all
+three rather than let them go unmentioned. Owner-gated list unchanged: closing-speed term and its requote, replay
+viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.

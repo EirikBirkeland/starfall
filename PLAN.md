@@ -2336,6 +2336,30 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       names the problem - instead of a painter's `undefined` three steps downstream. Reference run unchanged
       (74371); paint-only for any state the shipped table can reach, so no release of its own.
 
+- [x] **The mutation sweep reads the weapon rows and the ship rows too.** `tools/mutate.js` started as a body-table
+      sweep (session 224), which left the two tables a player edits numbers in - a gun's cadence, a ship's hull -
+      still never exercised by anything. Extending it needs more than a new list of rows: "did the game survive"
+      is not the only question a weapon row asks, so each table gets the check that belongs to it. A weapon mutant
+      has to leave a gun that still **does damage** (and the shot count rides along as a diagnostic only, because
+      `arc` and `lance` have no pooled shot to count and were being mislabelled until that was fixed), and a ship
+      mutant has to leave a ship that **moves**, since a `maxSpeed` of zero is a run that stands there. And a
+      flight that ended in under a second is now a mistake in the table rather than the game failing: a ship whose
+      own `hull` is zero dies on the first frame and deserves to be named, not treated as a fault in the game.
+      Full sweep, `--table all --prove --seconds 12`, 2026-12-06: **290 mutants flown, 0 fatal, 49 degenerate
+      rows** (23 body, 21 gun, 5 ship), about 43 s of wall clock.
+
+      It turned up two things, one in the game and one in the tool. **The game**: `player.js` clamps the steering
+      vector with `targetX *= maxSpeed / wanted`, and with a negative ceiling the standing-still case runs (`0 >
+      -1` is true) and divides by zero, so `0 * -Infinity` turned the ship's velocity into NaN on the first frame
+      the sticks were let go - and the next shot out of the muzzle asked the broad phase about a place that is not
+      anywhere. `wanted > 0` is now part of the clamp; it cannot change anything for a ceiling above zero (the old
+      test already implied it) and the reference run is unchanged at `74371` to prove that. **The tool**: verdicts
+      were being read out after the whole flight list came back, so a mutant that throws took the summaries of
+      everything that flew before it down with it - asking for `--prove` silently dropped **26 of 49 findings**,
+      because one of the known-bads is the NaN speed and it throws on the grid's own assertion. Each batch is
+      judged as it lands now, and `test/mutants.test.mjs` asserts the gun and ship verdicts come back even with
+      that thrower riding at the end of the list; deleting the per-batch judging makes all four of its tests fail.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped

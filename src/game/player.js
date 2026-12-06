@@ -39,9 +39,14 @@ function steer(ship, spec, input, dt) {
 
   // The controls are meant to hand over a direction no longer than 1, and this is
   // the one place that cares: a stick pushed twice as hard is still the ship's
-  // top speed, not twice the ship's top speed.
+  // top speed, not twice the ship's top speed. `wanted > 0` belongs in that test rather than being
+  // decoration, because the scale below divides by `wanted` and a ship standing still has no length to
+  // divide by. Any ceiling above zero already excluded that case, and a negative one sneaked past it -
+  // `tools/mutate.js` found it that way (session 225), by writing `maxSpeed: -1` and watching the ship's
+  // velocity turn into NaN on the first frame the sticks were let go, and the next shot out of the muzzle
+  // ask the broad phase about a place that is not anywhere.
   const wanted = Math.sqrt(targetX * targetX + targetY * targetY);
-  if (wanted > ship.maxSpeed) {
+  if (wanted > 0 && wanted > ship.maxSpeed) {
     targetX *= ship.maxSpeed / wanted;
     targetY *= ship.maxSpeed / wanted;
   }
