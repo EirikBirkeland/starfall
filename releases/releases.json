@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.49",
+    "date": "2026-12-06",
+    "released": "2026-12-06T11:33:18.860Z",
+    "summary": "synergy cards name both parents even in a 320px window, where the depth numbers give way instead of the edge",
+    "added": 57,
+    "removed": 4,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.48",
     "date": "2026-12-06",
     "released": "2026-12-06T11:01:22.139Z",
