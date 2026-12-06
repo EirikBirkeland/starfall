@@ -1,5 +1,17 @@
 # Starfall — changelog
 
+## 1.9.56 — 2026-12-08
+Awards stop covering the DASH button on a phone.
+- When several awards land at once — which is what a boss schedule does — the stack hangs down the middle
+  of the glass, and on a phone that is where your thumb's DASH button lives. The fourth plate of a full
+  stack was being painted 48 px *inside* the button at one common phone size, and stayed there for the
+  four seconds it holds. Awards now stop above the button, and the ones that no longer fit are simply not
+  shown — every one of them is still banked the moment it is earned and written out in full on the ending
+  card, while a dash you cannot press is just gone.
+- The pause plate is also held clear of the leech meter that hangs under the hull pips, not only the pips
+  themselves.
+- 2,859 tests green; the reference run is **74,371** / level 56 / 3,892 kills — unchanged.
+
 ## 1.9.55 — 2026-12-08
 On a phone, the level and XP line no longer runs out from under the DASH button.
 - The row that says `LEVEL 49 · 1818/2545 XP` sits along the bottom, and so does your thumb’s DASH
