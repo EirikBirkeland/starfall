@@ -2297,6 +2297,19 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       Where the NaN came from is still unknown: no shipped row has a zero speed, and it was never reproduced without
       one. What is fixed is the game's ability to survive one.
 
+- [x] **Audited every division in the sim, and put the rule on the table rather than in the code.** 2026-12-06: 74
+      sites in `src/game` have a runtime value under the bar, and every one of them is already guarded - `|| 1` on
+      the shove and aim maths, an early `if (... === 0) return` for the steer and share readings, and the crowd
+      separation loop's `d2 > separationEpsilon`, which is why two bodies in exactly one spot are left overlapping
+      instead of pushed in a direction that does not exist. Nothing to fix there. `test/row-numbers.test.mjs` is
+      the surviving rule: no number in `BALANCE` under a divided-by name may be zero, every number in it must be
+      finite, and a zero **speed** stays legal - asserted for `kinds.sniper`, `bosses.warden` and
+      `bosses.hive.cells`, which are bolted to the floor on purpose. That last one corrected the session before it:
+      zero speed is shipped, so the mutation that broke the game parked a *walking* kind, and the `bullets.js`
+      comment now says which. All three rules proven to bite. Two divisions stay unguarded on purpose (`1 /
+      shotsPerSecond` in `player.js`, the same divisor in `tally.js`): a zero fire rate would mean a gun that never
+      fires again, not a crash, and the table rule now rules that row out.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
