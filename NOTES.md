@@ -21030,3 +21030,53 @@ session put them there.
 
 No shipped file changed, so no release. The process lesson is first among equals here: **read `tools/`
 before writing a probe** - `memory-hunt.js` has had a memory budget and a verdict for a hundred releases.
+
+## Session 215 (2026-12-05) — Closed two loops, and the version menu got its first real browser
+
+Three threads I had left hanging, all of them now either shut or handed over with evidence.
+
+**The "F11" ghost on the title screen (session 210) is not the game.** One early screenshot showed a faint
+oversized keycap reading F11 behind the M row and I could never reproduce it. The string `F11` appears
+**nowhere in the tree** - zero hits across `src/`, `index.html`, `tools/` and `test/` - while `F3`, which is
+on the same control list, appears 23 times. A page cannot render a glyph it never contains, so that was a
+software-rasteriser artefact on a mid-animation capture under SwiftShader. Nothing to fix, and the thread is
+shut rather than merely unfollowed.
+
+**The suite is deterministic, and it survives a loaded machine.** Nobody had ever asked. Three full runs at
+once on this box (32 cores, so each was also competing for timing): **2742 pass, 0 fail, three times over**,
+189 s / 192 s / 201 s against 133 s solo. No flake, and a 1.4× stretch under 3× load did not tip a single
+test. Where the two and a quarter minutes actually go, from the logs:
+
+    77.5s  the bot that dodges outlives the bot that does not
+    67.1s  the gated loads are inside the budgets - the ratchet
+    61.7s  a bot told to go and get loot gets more of it, and one not told gets none
+    52.6s  a run plays the same build twice, and the careful default is the default
+    47.9s  a run that ends writes its row, and its rack says it
+
+i.e. the long bot-flight tests, which is what you would hope: the expensive tests are the ones playing
+actual games. Worth knowing before anyone reaches for a parallelism flag to "fix" the wall clock.
+
+**The owner's version menu, loaded in a real browser for the first time.** `test/version-menu.test.mjs`
+holds it against a stub that understands only the handful of DOM calls the page makes - right rule for its
+dependencies, blind spot for "does a visitor see anything". Real Chromium says: overview shows **153 rows,
+newest first** (v1.9.44 down to v0.0.1), **every play link resolves** (153 checked, 0 dead), the development
+link `../` answers 200, a deep link `?v=1.9.44` renders its notes as prose (2 paragraphs, 4 bullets, no
+leaked `**` or backticks), and an unknown version falls back to the overview instead of blanking.
+
+**One finding, and it belongs to the owner, not to me.** The menu is the only visitor-facing page in the
+whole project that shows a console error, and it is the browser's implicit favicon fetch. Correlated exactly
+across three pages:
+
+    ./ (game)                       icon declared: yes   console errors: 0
+    ./releases/ (the menu)          icon declared: no    console errors: 1  (404)
+    ./releases/v1.9.44/index.html   icon declared: yes   console errors: 0
+
+The game put an inline SVG dart in `<head>` in 1.9.17 for precisely this reason - its own comment says a
+page with no icon gives "a 404 in a console every playtester reads" - and every release since carries it,
+while `releases/index.html` never got one. The fix is that same one-line `<link rel="icon" href="data:...">`
+copied over. I have not done it: AGENTS says the version menu is the owner's page and to leave it alone, and
+that instruction outranks a cosmetic console line. Flagged, evidenced, one line long, whenever it is wanted.
+
+No shipped file changed; nothing to release. Process note to self, third time this block: several of these
+loops were already closed by tooling or tests I had not looked for before writing a probe - `tools/` first,
+always.
