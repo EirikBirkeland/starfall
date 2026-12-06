@@ -22437,3 +22437,7 @@ when v1.9.47 shipped - checked rather than assumed, since that same file bit the
 Suite **2827 pass**, reference run byte for byte `74371` (a render-only change; the simulation never sees the
 HUD), released as **v1.9.48**. Noticed on the way and deliberately left: at 320 px a boss's introduction name
 - world-space, centred, sized for a desktop - lies across the clock row. Same class, next pass.
+
+**Released as v1.9.48** (`the HUD clock row fits a 320px window`), confirmed on the released page itself in
+Chromium at 320x320: the row reads `TIME 12m22s`, the level, and `SWIFT CROWD` in pink with its right edge
+inside the glass, `ENDLESS` and `TODAY` gone as designed, no page errors. Shelf test green (157 releases).
