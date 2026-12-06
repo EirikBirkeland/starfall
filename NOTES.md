@@ -22806,3 +22806,42 @@ and a tap to claim the stick - row clear of the ring, bar below clear, no page e
 Shipped as **v1.9.55**. Suite **2857 pass**, reference byte-identical at 74,371, shelf 164 releases.
 Next in this family if it keeps paying: the pause plate against the leech meter (it sits under the pips the
 plate climbs over), and the thumb's stick against the award plates when a plate is up at the bottom.
+
+## Session 249 - what the thumb shares its corner with
+
+Followed the thread I left yesterday: the pause plate's neighbours, and the award plates' neighbour. One of
+the two was a real bug, one was a thin margin worth naming.
+
+**Award plates were being painted over the DASH button.** A full stack (what a boss schedule hands out)
+hangs down the middle of the glass, and on a phone the dash disc lives in that band: 48 px inside the disc
+for the fourth plate at 320x480, 24 px inside at 320x320, for four seconds, over the button a run dodges
+with. Fixed by raising the stack's floor to the top of the disc when a thumb is up - so the plates that no
+longer fit are simply not shown. That is the same standing that already refuses a fifth plate, and it is
+the cheap half of the bargain: an award is banked on earning and repeated on the ending card, a dash is
+not. On a desktop, where both fit, all four still show (asserted). This is `toastLayout`'s floor, the one
+place plate positions are computed, so the promise is held by the same arithmetic the painter uses - which
+is also why no browser screenshot was needed here, and why staging four earned awards in a live page would
+have needed a door I declined to add for a test.
+
+**The pause plate vs the leech meter: 4 px, named rather than smoothed.** The plate's floor was written
+against the hull pips only; the leech meter grew underneath them later, so in windows ≤ 300 px tall the
+plate's top sat 4 px under the leech bar. Left where it is: that floor keeps the two *buttons* off each
+other's corner, no phone is that short, and moving the floor would make the plate fight the dash for the
+same pixels at exactly the heights where there aren't enough. But the relation is now measured: `hud.js`
+exports `rightBlockBottom()`, which says the readout's lowest pixel from the HUD's own constants and
+includes the leech bar only when the run owns the leech line, and the test holds ≥ 3 px at every phone size
+plus 320x260. General lesson: a floor constant written against one neighbour goes stale the day a second
+one grows beside it.
+
+Both new tests proven to bite, with useful messages: reverting the floor says `the plate "SUPERNOVA" at
+166..218 lies 40.0 px inside the dash disc`; over-raising it says `a phone with room still gets its awards -
+only 0 were laid`; dropping PAUSE_FLOOR says `the pause plate climbs to 48 and the readout reaches 93`. I
+also replaced a test of mine that had become strictly weaker than a new one (hull pips only) rather than
+leaving both. Discipline: rebuilt every mutated file from pristine copies each round, which has bitten me
+twice already.
+
+Shipped as **v1.9.56**. Suite **2859 pass**, reference byte-identical at 74,371, shelf 166 releases.
+Still open in this family: the stick is drawn wherever the thumb lands, so a plate can sit under a thumb
+mid-lean - inherent to a dynamic control, worth a thought rather than a constant. And the thumb controls
+have no test that a tap on each actually reaches the game (only `onPausePlate`-style geometry); a real
+input-through-the-page check would need the browser.

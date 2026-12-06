@@ -3939,3 +3939,31 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       stick: the row stands clear of the ring, the bar under it clears too, and the page is
       quiet. Suite **2857 pass** (2852 + the 5 new), reference run unchanged at 74,371, released
       as **v1.9.55**.
+
+      - [x] **What the thumb shares its corner with.** The session before last measured the two
+      controls against the glass; this one measured them against their neighbours, and found the
+      award stack painting over the button a phone run lives or dies by. A full stack is what a
+      boss schedule actually hands out, it hangs down the middle of the glass, and on a phone
+      the dash disc lives there: measured 8 Dec 2026 with a finger on the glass, the fourth
+      plate of a stack came to **48 px inside** the dash disc at 320x480 and the second plate 24
+      px inside at 320x320, for the four seconds a plate holds. The floor the stack may not
+      cross now rises to the top of the disc when a thumb is up (`render/toast.js`, reading
+      `dashButton` and `thumbUsed`), and the plates that no longer fit are not shown - the same
+      standing that already refuses a fifth plate, and the cheap half of the bargain because
+      every award is banked on being earned and repeated on the ending card, which a dash is
+      not. On a desktop, where the disc and the stack have room for each other, all four still
+      show, which is asserted rather than assumed. The second relation was thinner rather than
+      broken: the pause plate's floor (96 px down the glass) was written when the only thing
+      above it was the hull pips, and the leech meter grew under them since, so in a window 300
+      px tall or shorter the plate's top sat **4 px** under the leech bar. Left where it is -
+      the floor exists to keep the two buttons off each other's corner, and no phone is that
+      short - but it is now measured and named: `rightBlockBottom()` says the readout's lowest
+      pixel once, from the HUD's own constants, including the leech bar only when the run owns
+      the leech line, and the test holds the plate 3 px clear of it at every phone size and at
+      320x260. Lesson for the next neighbour: a floor constant written against one neighbour
+      goes stale the day a second one grows beside it, and only a measurement says so. Suite
+      **2859 pass** (2857 + the release-notes case v1.9.55 earns + the new pair), reference run
+      unchanged at 74,371, released as **v1.9.56**. Verified by the layout arithmetic the
+      painter itself uses - `toastLayout` is the single source for where a plate rests, which is
+      why a test with no pixels can promise it - rather than by a screenshot, since staging four
+      earned awards in a live page needs a door I chose not to add for a test.
