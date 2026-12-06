@@ -6,6 +6,12 @@
 //   node tools/replay.js --play .scratch/run.json
 //   node tools/replay.js --roundtrip --seconds 60
 //
+// `--round-pointer` rounds every aim to a whole CSS pixel as it is recorded, which is the only kind of
+// pointer a browser can be handed back: measured under Chromium, a MouseEvent built with clientX 640.9
+// arrives as 640 (harness.js `roundPointer`). A tape written that way is what `viewer/index.html` proves
+// frame for frame in a real browser; a default tape is finer than a browser's mouse and will part company
+// with the recording at the first frame where a pixel matters.
+//
 // `--record` flies one run with the ordinary bot and writes the tape. `--play` reads a tape back in a
 // **fresh process with no bot at all** - just the seed, the tape, and the frames - and says whether the
 // run came out the same, naming the first frame where it does not. `--roundtrip` does both in one
@@ -36,6 +42,10 @@ const DEFAULTS = {
   ship: undefined,
   weapon: undefined,
   challenge: undefined,
+  // Round every aim to a whole CSS pixel, the way a browser does, so that a browser can be handed the tape
+  // back and land on the same frames (harness.js `roundPointer`). Off by default: the default tape is as
+  // exact as the simulation is, which is what every balance tool has always wanted.
+  roundPointer: false,
 };
 
 function readArgs(argv) {
@@ -53,6 +63,7 @@ function readArgs(argv) {
     else if (arg === '--ship') opts.ship = next();
     else if (arg === '--weapon') opts.weapon = next();
     else if (arg === '--challenge') opts.challenge = next();
+    else if (arg === '--round-pointer') opts.roundPointer = true;
     else { console.error('unknown option: ' + arg); process.exit(2); }
   }
   const jobs = [opts.record !== null, opts.play !== null, opts.roundtrip].filter(Boolean).length;
@@ -106,8 +117,9 @@ if (opts.play !== null) {
     process.exit(2);
   }
   // A fresh boot, on the tape's own seed: no bot is imported by the playback path at all, which is the
-  // point - the tape stands in for the hands.
-  const game = await bootGame({ root: ROOT, seed: tape.seed, dpr: 1 });
+  // point - the tape stands in for the hands. A tape written with a rounded pointer is read back the same
+  // way, so the mode is the tape's and not the command line's.
+  const game = await bootGame({ root: ROOT, seed: tape.seed, dpr: 1, pointerRound: tape.pointer === 'rounded' });
   const out = playTape(game, tape);
   game.stop();
   const v = verdict(out, tape);
@@ -115,7 +127,7 @@ if (opts.play !== null) {
   process.exit(v.code);
 }
 
-const fresh = await bootGame({ root: ROOT, seed: opts.seed, dpr: 1 });
+const fresh = await bootGame({ root: ROOT, seed: opts.seed, dpr: 1, pointerRound: opts.roundPointer });
 const recorded = recordRun(fresh, flyOptions(opts));
 
 if (opts.record !== null) {

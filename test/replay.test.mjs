@@ -104,4 +104,28 @@ test('a tape says what it was without being played', async () => {
   assert.match(words, /score /);
 });
 
+test('the default pointer is as exact as the simulation, and finer than a browser', async () => {
+  // The mode the balance tools fly in: the aim is the point the bot computed, not a pixel a hand could have
+  // rested on. That is what a tape should record - and it is what a browser cannot be handed back, which is
+  // why the rounded mode exists (test/tape-rounded.test.mjs).
+  assert.equal(game.pointerPrecision, 'exact', 'the default boot started rounding, and every tool here moved');
+  const saved = await record({ maxSeconds: 10 });
+  assert.equal(saved.pointer, 'exact');
+  assert.match(tapeWords(saved), /pointer exact/);
+
+  let aims = 0;
+  let between = 0;
+  for (const event of saved.events) {
+    if (typeof event.clientX !== 'number') continue;
+    aims++;
+    if (event.clientX % 1 !== 0 || event.clientY % 1 !== 0) between++;
+  }
+  assert.ok(aims > 0, 'the run never aimed at anything');
+  assert.ok(between > 0, 'no aim falls between pixels any more - re-read why the viewer needs a rounded tape');
+
+  await game.resetToTitle(saved.seed);
+  const out = playTape(game, saved);
+  assert.equal(out.firstDivergence, null, 'an exact tape stopped replaying: ' + JSON.stringify(out.firstDivergence));
+});
+
 test.after(() => game.stop());

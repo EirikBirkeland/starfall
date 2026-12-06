@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>STARFALL — tape viewer</title>
+<!-- The same mark the game puts on its own tab (index.html): an inline SVG of the ship's silhouette,
+     so a tool page that sits open for hours is not asking a server for a file that does not exist. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2303060f'/%3E%3Cpath d='M16 2.4 L21.6 22 L16 18.8 L10.4 22 Z' fill='%235ef7ff'/%3E%3Cpath d='M16 8.5 L18.8 19 L16 17.4 L13.2 19 Z' fill='%23d8fbff'/%3E%3C/svg%3e" />
+<style>
+  /* The game's own colours (index.html `:root`), because this page shows the game and should look like
+     it was cut from the same cloth. Nothing here is a stylesheet the game loads: a tool page is allowed
+     its own small one, and this is the whole of it. */
+  :root {
+    --cyan: #5ef7ff;
+    --pink: #ff5ec4;
+    --mint: #58ffa1;
+    --amber: #ffb340;
+    --ink: #dff6ff;
+    --dull: #7f97ad;
+    --night: #03060f;
+    --panel: #0a1220;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 16px 6px;
+    border-bottom: 1px solid #14243a;
+  }
+  header h1 {
+    margin: 0;
+    font: 600 15px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: 0.22em;
+    color: var(--cyan);
+  }
+  header .what { font: 400 12px/1.4 ui-monospace, monospace; color: var(--dull); }
+
+  #bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #14243a;
+    font: 400 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  button, select, label.pick {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid #1d3550;
+    border-radius: 3px;
+    padding: 4px 9px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover, select:hover, label.pick:hover { border-color: var(--cyan); color: var(--cyan); }
+  button:disabled { opacity: 0.35; cursor: default; }
+  button.on { border-color: var(--cyan); color: var(--cyan); }
+  input[type=range] { flex: 1 1 220px; accent-color: #5ef7ff; min-width: 160px; }
+  #readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 7px 16px;
+    border-bottom: 1px solid #14243a;
+    font: 400 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--dull);
+  }
+  #readout b { color: var(--ink); font-weight: 600; }
+  #verdict { padding: 6px 16px; font: 600 12px/1.5 ui-monospace, monospace; letter-spacing: 0.08em; }
+  #verdict.ok { color: var(--mint); }
+  #verdict.bad { color: var(--pink); }
+  #verdict.wait { color: var(--dull); }
+  #stageWrap { position: relative; }
+  /* The frame inside is laid out at exactly 1280x720 - the size every headless tool flies at - and
+     *scaled* to fit this window instead of being resized, because a tape's pointer coordinates mean
+     something in that layout and a viewer that re-laid the game out would be asking a different
+     question than the one the tape answered. */
+  #stage { width: 1280px; height: 720px; transform-origin: 0 0; border: 0; display: block; }
+  #drop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    background: rgba(3, 6, 15, 0.92);
+    font: 400 14px/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--dull);
+  }
+  #drop b { color: var(--cyan); }
+  #drop.hidden { display: none; }
+  #drop code { color: var(--ink); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>STARFALL</h1>
+  <span class="what">TAPE VIEWER &middot; a seed and recorded hands, one frame at a time</span>
+</header>
+
+<div id="bar">
+  <button id="restart" title="back to the launch: rewinding re-steps from the start">&#9198;</button>
+  <button id="back" title="one frame back: re-steps from the start">&#9668;</button>
+  <button id="play" title="play / hold (Space)">&#9654;</button>
+  <button id="fore" title="one frame on (right arrow)">&#9658;&#10073;</button>
+  <select id="speed" title="how many frames the page steps per display frame">
+    <option value="1">1&times;</option>
+    <option value="2">2&times;</option>
+    <option value="4" selected>4&times;</option>
+    <option value="8">8&times;</option>
+    <option value="16">16&times;</option>
+  </select>
+  <input id="seek" type="range" min="0" max="0" step="1" value="0" />
+  <select id="marks" class="hidden" title="jump to a checkpoint the tape wrote"></select>
+  <label class="pick">tape<input id="file" type="file" accept="application/json,.json" class="hidden" /></label>
+</div>
+
+<div id="readout">
+  <span>frame <b id="rFrame">-</b></span>
+  <span>time <b id="rTime">-</b></span>
+  <span>score <b id="rScore">-</b></span>
+  <span>level <b id="rLevel">-</b></span>
+  <span>kills <b id="rKills">-</b></span>
+  <span>hull <b id="rHull">-</b></span>
+  <span>crowd <b id="rCrowd">-</b></span>
+  <span>state <b id="rState">-</b></span>
+  <span>pointer <b id="rPointer">-</b></span>
+  <span>digest <b id="rDigest">-</b></span>
+  <span id="rStatusWrap">status <b id="rStatus">no tape</b></span>
+</div>
+<div id="verdict" class="wait">no tape loaded</div>
+
+<div id="stageWrap">
+  <iframe id="stage" width="1280" height="720" title="the run being watched"></iframe>
+  <div id="drop">
+    <div>
+      Drop a <b>tape</b> here, or pick one with <b>tape</b> above,<br />
+      or open this page at <code>?tape=path/to/run.json</code>.<br /><br />
+      A tape is one run's recorded hands: <code>node tools/replay.js --record run.json --seed 20261006 --seconds 300</code>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="view.js"></script>
+</body>
+</html>

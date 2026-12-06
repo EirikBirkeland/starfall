@@ -68,7 +68,13 @@ export function recordRun(game, options) {
       // "Start the run already N seconds in" mutates the world rather than the input, so it too is
       // part of the machine's setup and not of the hands (bot.js).
       at: opts.at,
-      frameMs: FRAME_MS,
+      // What the machine's pointer could say. `'rounded'` means every aim in this tape is a whole CSS pixel, so
+  // a browser can be handed the tape back and land on the same frames; `'exact'` (every tape until
+  // 2026-07-09, and every bot run by default) means the aims are as fine as the bot computed them, and a
+  // browser - which rounds a mouse event to a whole pixel - will aim up to a pixel away from the recording
+  // and part company with it at the first frame where that pixel matters. See harness.js `roundPointer`.
+  pointer: game.pointerPrecision || 'exact',
+  frameMs: FRAME_MS,
       every: every,
       // Every frame the visit stepped, including the title frames before the launch was pressed - which
       // is what a replay has to step to land the press on the same frame. `summary.frames` counts only
@@ -166,6 +172,7 @@ export function tapeWords(tape) {
   return 'seed ' + tape.seed
     + '  ' + tape.frames + ' frames (' + (tape.frames * tape.frameMs / 1000).toFixed(0) + 's)'
     + '  ' + tape.events.length + ' events'
+    + '  pointer ' + (tape.pointer === 'rounded' ? 'rounded' : 'exact')
     + '  score ' + tape.end.score + '  level ' + tape.end.level + '  kills ' + tape.end.kills
     + '  ' + (tape.end.won ? 'WON' : tape.end.died ? 'died' : 'ran to the window');
 }

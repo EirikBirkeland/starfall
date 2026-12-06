@@ -2504,7 +2504,7 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       and any hand. One harness change came out of it: a browser's pointer is where its mouse event says it
       is, so the stub's is too (harness.js `fire`), which is what lets a replayed tape aim.
 
-- [ ] **...and the viewer that watches one.** A page that steps a stored tape: it needs no new simulation,
+- [x] **...and the viewer that watches one.** A page that steps a stored tape: it needs no new simulation,
       only a playhead over frames the game can already be handed, and it can draw from the same world a run
       draws from. Recorded runs are also the raw material the balance tools have never had - a real player's
       hands, saved out of a browser and flown against the bot's on the same seed.
@@ -2532,6 +2532,43 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       frames, timed by a caller instead of a display, leave a byte-identical world - so what a viewer steps is
       what the player saw, and backwards is restart-and-step-forward, which `tools/replay.js` already does.
       What is left of this item is the viewer page, and the watch/prove choice above.
+
+      **Built, and it proves** (session 234): `viewer/index.html` with `viewer/view.js`. The game runs in an
+      iframe at the 1280x720 layout the headless tools use - scaled to fit the window, never re-laid out,
+      because a tape's pointer means something in that layout - and the playhead drives it through the door
+      above: rewind, one frame each way, play at 1-16 frames per display frame, a seek slider, and jumps to
+      every checkpoint the tape wrote. The digest moved out of `bot.js` into `tools/headless/digest.js` so the
+      page computes the *same* number the tools wrote the checkpoints with, and so the page proves as it
+      steps rather than merely looking right. `prove` won, as it was always going to: going backwards re-mounts
+      and re-steps, and the status line says what that cost.
+
+      **What it cost to find out (2026-07-09, measured under Chromium):** a browser rounds a mouse event to
+      whole CSS pixels - a `MouseEvent` built with `clientX: 640.9` arrives at a listener as `640`, while a
+      `PointerEvent` built the same way arrives as `640.9` - and this game reads mouse events
+      (`src/input/mouse.js`). A bot aims at a point it computed, not at a pixel a hand could have rested on,
+      so an ordinary tape is finer than the browser replaying it can carry: on a 60-second tape the browser
+      run parted company at frame 140, where its shot hit a body the recording's missed (`hp` 2 against 3),
+      and they never agreed again - while the very same tape replays 59/59 headless. Not a bug in either.
+      The answer is `tools/replay.js --round-pointer` (harness `pointerRound`), which records with a
+      browser's aim: every pointer coordinate in the tape is then a whole pixel, `tape.pointer` says
+      `'rounded'`, and the viewer proved it outright in real Chromium - **59 of 59 checkpoints agreed, rewinds
+      included, verdict "identical to the recording"** at 2026-07-09, stepping about 55 frames/s in a
+      sandbox that has only software GL. Rounding is not free and the page says so: the same seed and policy
+      scored 1711 with a browser's aim and 2172 with an exact one, so the tools keep flying exact tapes and
+      the viewer's read-out names which kind it is holding (`pointer rounded - every aim a whole pixel`, or
+      `N of M aims fall between pixels`). Held by `test/tape-rounded.test.mjs` and one new test in
+      `test/replay.test.mjs`; turning the rounding off fails two of them.
+
+      The viewer is a tool and lives in the dev tree: `releases/` stays the playable game, and the page reads
+      its tapes from disk (`?tape=`, a file picker, or drag-and-drop) rather than carrying one, because a
+      60-second tape is 344 KB and every release folder would end up holding it.
+
+- [ ] **Record a run's hands in the browser, and save them out.** The viewer plays tapes the tools write; nothing
+      writes one while a person plays. The recorder is the harness's `fire` seam moved into `main.js`: stamp
+      every key and pointer event with the frame it landed on, hand back the JSON, and let a browser-saved run
+      be flown against the bot's on the same seed - which is the raw material this whole line of work wanted.
+      Session 234 made it easier than it looks: a browser's own pointer is already whole-pixel, so a
+      browser-recorded tape would be provable in both places by construction, with no rounding mode involved.
 
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is

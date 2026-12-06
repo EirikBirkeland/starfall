@@ -22086,3 +22086,77 @@ no release: a door nobody in the game walks is invisible to a player. PLAN's vie
 page is still to be built and the watch/prove choice is still the owner's - but the cost it named is paid, and
 `prove` is now possible in a browser and not only headlessly, which is the half of that decision I would have
 needed to know before making it.
+
+## Session 234 - the tape viewer is built, and a browser's pointer turned out to be the hard part
+
+PLAN had three open items left and the viewer was the one whose first cost I had paid yesterday, so I built it.
+`viewer/index.html` + `viewer/view.js`: the game in an iframe at the harness's 1280x720 layout (scaled to fit,
+never re-laid out - a tape's pointer means something in that layout), driven by `STARFALL.stepAt` from session
+233, with rewind / one frame each way / play at 1-16 frames per display frame / a seek slider / jumps to every
+checkpoint the tape wrote. `prove` won without a decision being needed: the door exists in both places now, and
+backwards re-mounts and re-steps, with the status line saying what that cost.
+
+I moved `fingerprint` out of `bot.js` into a new `tools/headless/digest.js` and re-exported it, so the page and
+the tools compute *one* digest. That is what makes the page more than slow motion: it recomputes the tape's own
+checkpoints as it walks, and says "identical to the recording" or says where it parted.
+
+**Then it did not reproduce the recording, and the reason was worth the whole session.**
+
+- A browser rounds a mouse event to whole CSS pixels. Measured directly (`.scratch/mouse-rounding.mjs`):
+  a `MouseEvent` built with `clientX: 640.9` arrives at the listener as `640`; a `PointerEvent` built the same
+  way arrives as `640.9`. The game reads mouse events (`src/input/mouse.js`), so it sees the rounded one.
+- A bot aims at a point it computed, not at a pixel a hand could have rested on: a 60-second tape had 3582
+  pointer events and *every* aim in it fell between pixels.
+- So the browser page aimed up to a pixel away, and the two runs parted at **frame 140** - found by walking
+  both sides frame by frame and comparing digests (`.scratch/first-part.mjs`), where the first body's hull was
+  2 on the page and 3 in the recording, i.e. the page's shot hit and the recording's missed. From there the
+  runs are simply different runs.
+- The same tape replays **59/59** headless (`node tools/replay.js --play`), so the sim, the tape, and the
+  viewer machinery are all fine. The browser is the thing that cannot hold a fractional pointer.
+
+**What I did about it, and what I refused to do.** The cheap fix would have been to make the game read
+`pointermove` as well, since a `PointerEvent` does keep sub-pixel coordinates. I left that alone: it is a
+player-visible input change, it would want a real-GPU feel check, and a real mouse reports whole pixels
+anyway, so it would buy the viewer something a player cannot feel. Instead the harness can now round a pointer
+the way a browser does (`bootGame({ pointerRound: true })`, `--round-pointer` on the recorder), which writes a
+tape whose every aim is somewhere a real mouse could actually have been:
+
+```
+node tools/replay.js --record .scratch/t60r.json --seed 20261006 --seconds 60 --round-pointer
+  seed 20261006  3653 frames (61s)  4225 events  pointer rounded  score 1711  level 8  kills 120
+node tools/replay.js --play .scratch/t60r.json
+  checkpoints 59 of 59 agreed
+```
+
+and in real Chromium, stepping that tape through the viewer page:
+
+```
+frame 1800 in 14.3s  checks 29/29  digest 3762709531  digest matches the tape
+frame  600 in 12.4s  checks  9/9   (a rewind: a new game and the whole walk again)
+frame 3653 in 66.8s  checks 59/59  THE WHOLE TAPE: 59/59 checkpoints agreed · identical to the recording
+no console or page errors
+```
+
+about 55 frames/s here, which has only software GL. Rounding is not free - the exact run scored 2172, the
+rounded one 1711 on the same seed and policy - so the tools keep flying exact tapes, and the viewer's read-out
+names the kind it is holding and adds a caveat whenever aims fall between pixels.
+
+Held by `test/tape-rounded.test.mjs` (2 tests) and one new test in `test/replay.test.mjs`; turning the rounding
+off fails both rounding tests, and the exact test asserts that a default tape *does* carry aims between pixels
+- if the bot ever aims only at whole pixels, that test says the caveat above needs re-reading. Suite **2798
+pass** (2795 + 3), reference run unchanged at `74371`, nothing in `src/` touched.
+
+One process booting two games threw ("the game booted but did not expose window.STARFALL") - main.js is a
+cached module the second time - which is the one-boot-per-process rule biting again, and why the rounded side
+and the exact side are separate files now.
+
+**Decisions worth keeping.** The viewer is a tool and stays in the dev tree: `releases/` holds the playable game,
+so I did not add `viewer/` to the release copy list, and the page reads tapes from disk (`?tape=`, a file
+picker, or drag-drop) instead of shipping a 344 KB sample that every release folder would have to carry. A
+bare page with no tape says what to do and takes every control press without throwing; a missing tape path
+says "the tape did not arrive: 404".
+
+Next: PLAN has a new open item, the browser-side recorder (stamp events with frames inside `main.js` and save
+them out) - which session 234 just made easier, because a browser's own pointer is already whole-pixel, so a
+browser-recorded tape would be provable in both places by construction. Still owner-gated as ever: the
+closing-speed dial, the real-GPU plate, TRIBUTE feel.

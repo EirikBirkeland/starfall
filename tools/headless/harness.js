@@ -740,6 +740,18 @@ export async function bootGame(options) {
   const events = opts.events || 'both';
   let width = opts.width || 1280;
   let height = opts.height || 720;
+  /**
+   * Whether this stub rounds a pointer to whole CSS pixels, which is what a browser does and what this
+   * stub otherwise does not. Measured under Chromium (2026-07-09): a `MouseEvent` built with
+   * `clientX: 640.9` arrives at the listener as `640` - Blink hands back whole layout pixels - while a
+   * `PointerEvent` built the same way arrives as `640.9`. This game reads mouse events (src/input/mouse.js),
+   * so a browser cannot be handed a tape whose aim falls between pixels, and the bot's aim does: it aims at
+   * a point it computed, not at a pixel it could have moved to. Turn this on and every pointer coordinate is
+   * rounded on its way in - at the same seam a tape is written, so a tape written here says where a real
+   * mouse could actually have been, and the viewer (`viewer/index.html`) can replay it in a browser without
+   * one aim differing by one pixel. `pointerPrecision` below says which of the two this stub is.
+   */
+  const roundPointer = opts.pointerRound === true;
   // Has a hand pressed anything yet? A browser decides whether a page may make a sound by asking
   // itself that question, and so does this stub (see `makeAudioContextStub`). Only the events that a
   // browser counts as a gesture set it - a mouse moving is not one, a mouse pressed is.
@@ -1031,6 +1043,12 @@ export async function bootGame(options) {
     /** Whether a playhead holds the clock or the display does. */
     stepMode() { return game.stepMode(); },
     /**
+     * `'rounded'` when this stub rounds a pointer to whole pixels as a browser does, `'exact'` when it
+     * passes whatever it was handed straight through (the default, and what every tool here has always
+     * done). A tape says which one wrote it, and a reader can tell what it may claim.
+     */
+    get pointerPrecision() { return roundPointer ? 'rounded' : 'exact'; },
+    /**
      * Begin writing an input tape: every event handed to `fire` from here gets put in it with the
      * frame it arrived on. tools/headless/record.js owns what a tape means.
      */
@@ -1041,6 +1059,10 @@ export async function bootGame(options) {
     fire(type, event) {
       // The one seam every input goes through - keys, the pointer, touch, the pad-less gamepad polls
       // do not - which is why a tape can be written here in two lines and replayed without a bot.
+      // Rounding goes first, because a tape must not record an aim the browser could not have delivered.
+      if (roundPointer && event !== undefined && typeof event.clientX === 'number') {
+        event = Object.assign({}, event, { clientX: Math.round(event.clientX), clientY: Math.round(event.clientY) });
+      }
       if (tape !== null) tape.push(Object.assign({ f: frames, type: type }, plainForReplay(event)));
       // A browser's pointer is wherever its mouse event says it was, so the stub says the same - which
       // is also what lets a replayed tape aim: the coordinate lives in the event and nowhere else.

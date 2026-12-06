@@ -28,6 +28,7 @@
 // claim from one that is hard for a bot that barely tries. `--bot naive` runs it.
 
 import { bootGame } from './harness.js';
+import { fingerprint } from './digest.js';
 import { BALANCE } from '../../src/game/balance.js';
 import { escapeDirection, SKILL } from './threats.js';
 import { resetDodge, setDial, theHuman } from './human.js';
@@ -656,21 +657,12 @@ export function startBotRun(game) {
   game.pressMouse(640, 240);
 }
 
-/** A cheap hash of everything that matters, to notice a change in behaviour. */
-export function fingerprint(game) {
-  let h = 2166136261;
-  const mix = (n) => {
-    h ^= Math.round(n * 100) >>> 0;
-    h = Math.imul(h, 16777619);
-  };
-  const ship = game.player;
-  mix(ship.x); mix(ship.y); mix(ship.vx); mix(ship.vy);
-  for (const enemy of game.enemies) { mix(enemy.x); mix(enemy.y); mix(enemy.hp); }
-  const stats = game.stats();
-  mix(stats.bullets); mix(stats.shards); mix(stats.parts);
-  mix(stats.score); mix(stats.xp); mix(stats.level); mix(stats.t); mix(stats.wave);
-  return (h >>> 0);
-}
+/**
+ * A cheap hash of everything that matters, to notice a change in behaviour. It lives in digest.js and is
+ * handed straight through from here, because the browser viewer needs the identical function and cannot
+ * import this file (harness.js builds a fake browser at import time).
+ */
+export { fingerprint };
 
 /**
  * Play one run on a game that is already sitting on its title screen.
