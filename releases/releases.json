@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.48",
+    "date": "2026-12-06",
+    "released": "2026-12-06T11:01:22.139Z",
+    "summary": "the HUD clock row fits a 320px window: what has to come off comes off, and the rule is the last to go",
+    "added": 155,
+    "removed": 24,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.47",
     "date": "2026-12-06",
     "released": "2026-12-06T10:37:33.002Z",
