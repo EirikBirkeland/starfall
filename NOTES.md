@@ -22482,3 +22482,53 @@ time), reference byte-identical at `74371`, released as **v1.9.49** (shelf green
 at 640x360 and phone sizes. Asking them the floor question is a one-line change each, and yesterday's and
 today's both turned up on the first ask. Still open: the boss introduction name across the HUD clock row at
 320 px (world-space, different painter).
+
+## Session 242 - a panel too big for its window was losing its head, not its foot
+
+Started as "ask the other fit tests about the 320 floor" (yesterday's and today-earlier's pattern: ask, find
+something in a minute). The hangar fit test does not use a window at all for its panel size - the harness has
+no layout engine, so the test *hands* the panel a size (`layout:` in `bootGame`) and checks the arithmetic.
+So the question could not be asked that way, and I asked a real browser instead. That turned up two things
+the stub cannot see.
+
+**One: the game already answers short windows, and only for thumbs.** `index.html` has
+`@media (max-height: 520px) and (max-width: 1000px)`, which puts away the control list, hides the three shop
+chips and says `HANGAR · CODEX · SETTINGS NEED PORTRAIT`. But the keys are bound in `core/keymap.js` and
+nothing in `src/` reads a media query, so pressing H in that window still raised a panel the page had just
+declared would not fit.
+
+**Two: what "does not fit" meant was worse than the code's own prose.** `scaleToFit` shrinks a whole panel
+and floors it at 0.6, and `test/hangar-fit.test.mjs` claims "the clip it leaves is on the rows below the
+fold". Centred, a panel taller than its window loses *both* ends: measured, the hangar at 320x320 lay at
+**-142..462** (title, purse and first ships above the glass), the codex at -261..581, settings -58..378,
+and a death card at 14..322 - its own score underneath the HUD's score. Fix: `fitPanel` flags a panel that
+is still taller than the window at the floor, `index.html` hangs a flagged layer from its top
+(`justify-content: flex-start` + `transform-origin: top center`), and the same two lines go on the ending
+cards, which use the same floor inside a strip with 64 px reserved at the top. After: hangar 24..629, death
+card starting below the HUD, everything lost at the bottom instead of at the top. Verified in real Chromium
+and again on the released page.
+
+Two things I would have gotten wrong without measuring. `scaleToFit` fits **width too**, so a narrow window
+was never the problem - only the height reaches the floor; I had spent a minute designing a sideways fix for
+a bug that did not exist. And the end screens' 64/84 px HUD reservation is real in a browser (I checked
+`getComputedStyle` rather than trusting the fallbacks in `fitEndCard`, which are what the stub uses) - so
+there was no second bug there, only a question.
+
+Small rules worth keeping. The end-card tests pass plain objects as the screen, so the stand-in now has to
+model a `classList` - when a fitter starts touching a DOM feature, the stub has to grow it or the test is
+measuring a page that cannot hold the thing up. And `need.h * scale > have.h` is a knife-edge for a panel
+that fills the window exactly (floating point decides), so both fitters compare with a half-pixel hair and
+say why.
+
+Proved the new tests bite by pinning the flag off; that made my hangar test fail *and cascade three later
+ones in the same file*, because they share one game and a failed assertion leaves the viewport where the
+failure found it - which is a fact about this suite worth remembering when a mutation appears to break
+unrelated tests.
+
+Suite **2833 pass** (2830 + v1.9.49's release-notes case + the 2 new), reference byte-identical at
+`74371`, released **v1.9.50** (shelf green, 159 releases).
+
+**Still open in this vein**, cheapest first: the boss introduction name across the HUD clock row at 320 px
+(world-space, its own painter, noted in session 241's PLAN entry); and whether the keyboard should be
+*inert* for the shops in the short-landscape regime the way the chips are - today it opens a hung panel,
+which is defensible at 900x500 (where only one row falls off) and merely survivable at 320x320.
