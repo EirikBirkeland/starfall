@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.47",
+    "date": "2026-12-06",
+    "released": "2026-12-06T10:37:33.002Z",
+    "summary": "a hidden page - an iframe, a backgrounded tab - now holds the run instead of letting it fight unseen",
+    "added": 876,
+    "removed": 5,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.46",
     "date": "2026-12-06",
     "released": "2026-12-06T09:25:19.765Z",
