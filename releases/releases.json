@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.45",
+    "date": "2026-12-06",
+    "released": "2026-12-06T03:37:42.529Z",
+    "summary": "A pulsar's mark stays bright on the frame it lands, and a body with an unreadable hull can no longer crash a run",
+    "added": 1864,
+    "removed": 62,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.44",
     "date": "2026-12-05",
     "released": "2026-12-05T19:52:03.244Z",
