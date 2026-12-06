@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.52",
+    "date": "2026-12-06",
+    "released": "2026-12-06T12:30:42.281Z",
+    "summary": "award plates are bounded by the window: no more fourth plate painted below a short page, and no plate flush with both edges",
+    "added": 58,
+    "removed": 11,
+    "logBytes": 56370919
+  },
+  {
     "version": "1.9.51",
     "date": "2026-12-06",
     "released": "2026-12-06T12:14:16.878Z",
