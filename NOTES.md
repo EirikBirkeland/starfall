@@ -22803,6 +22803,6 @@ failure. All five tests do bite (five mutations: dash inset off-edge, negative g
 centred guard removed, the clearance inflated). Verified in a real page at 320x320 with `hasTouch: true`
 and a tap to claim the stick - row clear of the ring, bar below clear, no page errors.
 
-Shipped as **v1.9.55**. Suite **2857 pass**, reference byte-identical at 74,371, shelf 165 releases.
+Shipped as **v1.9.55**. Suite **2857 pass**, reference byte-identical at 74,371, shelf 164 releases.
 Next in this family if it keeps paying: the pause plate against the leech meter (it sits under the pips the
 plate climbs over), and the thumb's stick against the award plates when a plate is up at the bottom.
