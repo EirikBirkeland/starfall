@@ -75,8 +75,13 @@ const MARKS_FLOOR = 0.04;
 
 const FONT_HEADING = '800 34px "Segoe UI", system-ui, sans-serif';
 const FONT_ASK = '600 12px "Segoe UI", system-ui, sans-serif';
-const KEY_SIZE = 13;   // px: the ask chips' keys, and the synergy tag's word
-const FONT_KEY = '800 ' + KEY_SIZE + 'px "Segoe UI", system-ui, sans-serif';
+const FONT_KEY = '800 13px "Segoe UI", system-ui, sans-serif';
+// The size inside that literal, read back out of it. The synergy tag shrinks its type and has to start
+// where the ask chips' keys sit. FONT_KEY stays a literal because test/contrast.test.mjs reads the pixel
+// size straight out of the source - the literal is the fact, and this is a copy of it, not the other way
+// round. If the shape of the literal ever changes this answers 13, which is what it always was.
+const KEY_FOUND = /(\d+)px/.exec(FONT_KEY);
+const KEY_SIZE = KEY_FOUND === null ? 13 : Number(KEY_FOUND[1]);
 const GLOW_KEY = 'rgba(94,247,255,0.75)';
 const HALO_GLOW = 96;      // the one glow sprite the panels shine with, stamped bigger
 
