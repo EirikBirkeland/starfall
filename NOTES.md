@@ -22357,3 +22357,45 @@ touched, so no release.
 Nothing here was broken. That is worth writing down as loudly as the bugs: the second audit in two sessions
 that started "this smells like a bug" and ended "this is correct, and now it stays correct" - the value of
 these is the regression, not the find.
+
+## Session 239 - the alt-tab promise had a hole, and it was the kind you cannot see from the console
+
+Picked up where 238 left off. The blur audit had ended "correct, and now it stays correct", but the phrase in
+`main.js` - *the same blur that makes the controls let go* - is a claim about how browsers say "nobody is
+looking", and there is a second way. Page Visibility fires `visibilitychange` at the **document** with no
+bubbling, so a window listener never sees it, and a page inside an iframe does not get blurred at all when
+the reader changes tab: the host page does. This game is plain static files, i.e. exactly what people embed,
+so an embedded copy was going on fighting - taking hulls, ending - in a tab nobody was looking at, in breach
+of PLAN section 6. Not a bug anyone would meet playing `index.html` in its own tab, which is why it survived.
+
+**Checked the browser before believing the spec** (`.scratch/attention-browser.mjs`): a `window` listener in
+real Chromium heard a document-dispatched `visibilitychange` **0 times**. That is the hole, measured.
+
+The fix is a door rather than a second listener: `src/core/attention.js`'s `watchAttention(onLost)` hangs the
+handler on the window's `blur` and on the document's `visibilitychange` when `document.hidden`, and both
+halves of the promise go through it - `input/index.js` (release every control) and `main.js` (hold the run).
+They had been registered in two files, where an edit to either could put them out of step, so
+`test/lose-focus.test.mjs` now fails if any file other than `core/attention.js` mentions `'blur'` or
+`'visibilitychange'` at all.
+
+The harness grew the browser surface instead of a shortcut: the stub `document` takes listeners and carries
+`hidden`, and `game.hidePage()` / `game.showPage()` fire where a browser fires. One of the three new tests
+exists to keep that stub honest - it fails if the harness is ever made to bubble the event to the window,
+because a stub more permissive than the browser is how a listener in the wrong place would have passed the
+whole suite. Mutations, each failing exactly what it should: moving the second listener to the window;
+deleting it; making the harness bubble; and hanging a second `blur` listener in `main.js` (which also trips
+the one-door rule).
+
+Real-browser result after the change: with `document.hidden` forced and the event dispatched, `world.paused`
+went true and `world.elapsed` did not move across another 500 ms; coming back leaves it held for Escape;
+visible play unaffected; no page errors. Suite **2822 pass** (2819 + 3), reference run byte for byte `74371`
+- the simulation never noticed, which is the point of a tell-and-behaviour fix - and it went out as **v1.9.47**
+on its own, because unlike the last batch of hardenings this one is something a player can notice (a run that
+is still there when you come back) and nothing else was queued to carry it.
+
+Two things to remember. One: `git checkout -- <file>` to undo a mutation destroys the session's own uncommitted
+work in that file - I did it to `src/main.js` again, re-applied from the edit I knew I had made, and the check
+that caught it was `git status` afterwards rather than luck; copy to `/tmp` before mutating, always. Two: the
+`daily` claims (day belongs to the run that started on it, a daily banks like any run, a day best belongs to
+its own day) turned out to be held by 20 tests already - I looked, found nothing to do, and wrote that down
+instead of inventing work.
