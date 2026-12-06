@@ -69,6 +69,7 @@ let playing = false;
 let busy = false;           // a rewind or a long seek is in progress
 let raf = 0;
 let atLeft = false;         // a tape's `at` still owes the world one assignment
+let clockMs = 0;            // the playhead's own timeline; a mirror of what the headless clock accumulates
 let aims = { aims: 0, fractional: 0, mode: 'exact' };
 
 /**
@@ -130,6 +131,7 @@ async function mount() {
   if (tape.challenge != null) game.chooseChallenge(tape.challenge);
 
   frame = 0;
+  clockMs = 0;
   eventAt = 0;
   checkAt = 0;
   checked = 0;
@@ -178,17 +180,27 @@ function handOver(event) {
 function frameSeconds(f) { return (f * tape.frameMs) / 1000; }
 
 /**
+ * What one frame of the tape cost the machine that recorded it. A version 1 tape says every frame was
+ * `frameMs`; a version 2 tape may carry its display's own times, and then the playhead has to spend them,
+ * because a frame's length is what decides how many whole simulation steps it carries.
+ */
+function frameTime(i) {
+  return Array.isArray(tape.times) && typeof tape.times[i] === 'number' ? tape.times[i] : tape.frameMs;
+}
+
+/**
  * Run exactly one frame of the tape: everything that was pressed on it, then the frame itself, then the
  * checkpoint it names - in that order, which is the order `playTape` uses, and the order is not free: a
  * press handed over after the step would move the run by a frame the recording never had.
  */
 function runOne() {
   while (eventAt < tape.events.length && tape.events[eventAt].f <= frame) handOver(tape.events[eventAt++]);
-  // `(frame + 1)` and not `frame`: a clock treats a timestamp of 0 as "no frame has ever arrived"
-  // (core/clock.js tests `!last`), so a timeline that starts at 0 spends *two* baseline frames and lands
-  // every input a frame early against a tape. Starting at `frameMs` gives one baseline, which is exactly
-  // what a harness run's first frame is - and matching that is the whole point of this page.
-  game.stepAt((frame + 1) * tape.frameMs);
+  // The timeline is accumulated and not multiplied for the same reason the headless clock is: a tape may say
+  // its frames were different lengths. And `(frame + 1)` matters on a tape that has no times of its own:
+  // a clock treats a timestamp of 0 as "no frame has ever arrived" (core/clock.js tests `!last`), so a
+  // timeline that starts at 0 spends *two* baseline frames and lands every input a frame early.
+  clockMs += frameTime(frame);
+  game.stepAt(clockMs);
   frame++;
   // "Start the run already N seconds in" is a mutation of the world rather than of the input, and the
   // tape says the tool applied it on the first frame (record.js). Same frame, same world.
@@ -386,6 +398,8 @@ async function accept(source) {
 /** One line about what the tape was, from its header, without playing it (record.js `tapeWords`). */
 function tapeHead(t) {
   return 'seed ' + t.seed + '  ' + t.frames + ' frames (' + Math.round(frameSeconds(t.frames)) + 's)'
+    + '  clock ' + (Array.isArray(t.times) ? t.times.length + ' of the display\'s own'
+      : 'fixed ' + t.frameMs + 'ms')
     + '  ' + t.events.length + ' events'
     + '  score ' + (t.end ? t.end.score : '?')
     + '  kills ' + (t.end ? t.end.kills : '?')

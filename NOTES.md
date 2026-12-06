@@ -22160,3 +22160,55 @@ Next: PLAN has a new open item, the browser-side recorder (stamp events with fra
 them out) - which session 234 just made easier, because a browser's own pointer is already whole-pixel, so a
 browser-recorded tape would be provable in both places by construction. Still owner-gated as ever: the
 closing-speed dial, the real-GPU plate, TRIBUTE feel.
+
+## Session 235 - a tape can say what its frames cost, and what a different clock costs the run
+
+The next item on the list is "record a run's hands in the browser", and it has a prerequisite the moment you
+think about it: a browser's frames are not 16.7 ms, they are whatever the display gave, and a recorded press
+reaches the simulation on whichever step the frame it landed on happened to buy. So a browser recording that
+only says "frame 3,118" is a recording that a second machine cannot honour. This session built that missing
+half, and measured what it means, so the recorder itself can be a small thing next time.
+
+**What went in.**
+
+- `TAPE_VERSION` is 2. A version 2 tape may carry `times`, the ms each of its frames took. `playTape` spends
+  them (or a caller's `pacing`), version 1 tapes still play exactly as they did, and a version newer than the
+  reader throws rather than guessing. `tapeWords` says which clock a tape was written on.
+- `viewer/view.js` got the same courtesy: the playhead accumulates a tape's own frame times instead of
+  multiplying by `frameMs`, and the status line names the clock it is spending.
+- `tools/retime.js` plays one tape's hands on five clocks and reports the cost, and `tools/headless/pacing.js`
+  holds the clocks (`smooth`, `jitter`, `hz30`, `hz144`, `stall`) so the tool and the tests agree on what
+  "jitter" means. `--write` saves a retimed tape as version 2 with fresh checkpoints, which is a tape a
+  browser can then be held to.
+
+**The measurement** (60-second aware run, seed 20261006, recorded score 2172 / level 12 / kills 141 at 59s):
+
+```
+pace     frame ms          game time      first check    ending
+smooth   16.70..16.70ms    59s game       never          score 2172  level 12  kills 141  play
+jitter   13.70..19.70ms    12s game       check 120      score 180   level 1   kills 13   over
+hz30     33.33..33.33ms     8s game       check 120      score 59    level 1   kills 4    over
+hz144     6.94..6.94ms      6s game       check 120      score 42    level 1   kills 3    over
+stall    16.70..250.00ms    8s game       check 120      score 90    level 1   kills 6    over
+```
+
+A tape is a trajectory, not a policy. Three milliseconds of wander per frame and the hands in the tape are
+reacting to a world that stopped existing two seconds ago; the ship is dead at 12 s instead of running the
+minute. That is not fragility in the game, it is what a recording *is* - and it is the argument for the
+browser recorder carrying its frame times rather than a nominal 16.7.
+
+**Proved, in both readers.** `tools/replay.js --play` on a retimed tape: `checkpoints 60 of 60 agreed`. And in
+real Chromium, the viewer stepping a jittered, rounded tape: 60/60 checkpoints agreed, rewinds included,
+verdict "identical to the recording", with the status line reading `clock 3653 of the display's own`. No page
+errors.
+
+**Two things I had to fix in my own work before I trusted it.** The first pass of `retime.js` tried to boot one
+page per pace, which the one-boot-per-process rule forbids - it reuses one page through `resetToTitle` now.
+And `test/tape-pacing.test.mjs` originally could be satisfied by a reader that ignored `pacing` entirely (the
+mutation `const times = null` failed only one of four tests); the test now asserts the paced walk actually
+moved the run before it asserts the version 2 replay lands on every checkpoint, and the same mutation fails
+two tests. Suite **2802 pass** (2798 + 4), reference run unchanged at `74371`, nothing in `src/` touched, so no
+release.
+
+Next is the recorder itself, which is now just: stamp events with the frame they landed on, write down what each
+frame cost, and hand back the JSON. The rest of the pipeline already proves what it is given.

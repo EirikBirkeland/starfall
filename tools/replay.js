@@ -112,7 +112,9 @@ const opts = readArgs(process.argv.slice(2));
 
 if (opts.play !== null) {
   const tape = JSON.parse(readFileSync(opts.play, 'utf8'));
-  if (tape.version !== TAPE_VERSION) {
+  // Older tapes play too, and play exactly: version 1 differs from 2 by having no frame times of its own,
+  // which means every frame was the step it names.
+  if (tape.version > TAPE_VERSION) {
     console.error('this tape is version ' + tape.version + '; this reader knows ' + TAPE_VERSION);
     process.exit(2);
   }

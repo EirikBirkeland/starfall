@@ -26,8 +26,17 @@
 
 import { playOneRun, fingerprint, FRAME_MS } from './bot.js';
 
-/** What a tape is, and the only version a reader has to understand. */
-export const TAPE_VERSION = 1;
+/**
+ * What a tape is, and the only version a reader has to understand.
+ *
+ * Version 1 stamped every event with a frame number and said every frame was `frameMs` long, which is what a
+ * headless tool does and what a display never does: a browser hands the game the real elapsed time, so its
+ * frames are 8 ms and 34 ms and once 250 ms, and the same hands on such a clock land their presses on
+ * different simulation steps. Version 2 lets a tape say what its frames actually cost, in `times`, which is
+ * the difference between a recording of one run and a recording of "this run on this machine on this
+ * afternoon". Version 1 tapes still play, and play exactly: a missing `times` means every frame was `frameMs`.
+ */
+export const TAPE_VERSION = 2;
 
 /**
  * Fly one run and write its hands down.
@@ -101,13 +110,22 @@ export function recordRun(game, options) {
  *
  * Returns `{ frames, checks, matched, firstDivergence, end }`. `firstDivergence` is null when every
  * checkpoint agreed, and `{ f, expected, got }` at the first that did not.
+ *
+ * Two options exist for readers that are up to something other than checking a recording:
+ *
+ *   `pacing` - an array of frame lengths in ms, used instead of the tape's own. What a frame's length decides
+ *     is how many whole simulation steps it carries, so a different pacing is the same hands met by a
+ *     different display, and the run that comes out is a different run (tools/retime.js measures by how
+ *     much). Checkpoints are then expected to disagree, which is the point of doing it.
+ *   `watch(frame, game)` - called after every frame, for a reader that wants to take its own measurements
+ *     as it goes (tools/retime.js writes a fresh set of checkpoints this way).
  */
 export function playTape(game, tape, options) {
   const opts = options || {};
-  if (tape.version !== TAPE_VERSION) {
+  const at = tape.at;
+  if (tape.version > TAPE_VERSION) {
     throw new Error('this tape is version ' + tape.version + ' and the reader knows ' + TAPE_VERSION);
   }
-  const at = tape.at;
   if (tape.ship !== undefined && tape.ship !== null) game.chooseShip(tape.ship);
   if (tape.weapon !== undefined && tape.weapon !== null) game.chooseWeapon(tape.weapon);
   if (tape.challenge !== undefined && tape.challenge !== null) game.chooseChallenge(tape.challenge);
@@ -120,6 +138,10 @@ export function playTape(game, tape, options) {
   let matched = 0;
   let firstDivergence = null;
   const limit = tape.frames;
+  // The clock this reader steps on: a caller's, then the tape's own frame times, then the fixed step the
+  // tape was written with. Only the *length* of a frame matters, and only because of how many whole steps
+  // that length carries - the simulation itself never sees a frame.
+  const times = opts.pacing || (Array.isArray(tape.times) ? tape.times : null);
 
   for (let played = 0; played < limit; played++) {
     const before = game.frame - base;
@@ -133,8 +155,9 @@ export function playTape(game, tape, options) {
       copy.preventDefault = () => {};
       game.fire(event.type, copy);
     }
-    game.step(tape.frameMs);
+    game.step(times ? (times[played] === undefined ? tape.frameMs : times[played]) : tape.frameMs);
     const after = game.frame - base;
+    if (opts.watch) opts.watch(after, game);
     if (played === 0 && at !== undefined && at !== null) game.world.elapsed = at;
 
     // Checkpoints are matched on the frame they name and not on a rhythm of the reader's: the tape was
@@ -171,6 +194,8 @@ export function playTape(game, tape, options) {
 export function tapeWords(tape) {
   return 'seed ' + tape.seed
     + '  ' + tape.frames + ' frames (' + (tape.frames * tape.frameMs / 1000).toFixed(0) + 's)'
+    + '  ' + (Array.isArray(tape.times) ? 'clock the display itself (' + tape.times.length + ' times)'
+      : 'clock fixed ' + tape.frameMs + 'ms')
     + '  ' + tape.events.length + ' events'
     + '  pointer ' + (tape.pointer === 'rounded' ? 'rounded' : 'exact')
     + '  score ' + tape.end.score + '  level ' + tape.end.level + '  kills ' + tape.end.kills

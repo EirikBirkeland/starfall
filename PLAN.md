@@ -2504,6 +2504,26 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       and any hand. One harness change came out of it: a browser's pointer is where its mouse event says it
       is, so the stub's is too (harness.js `fire`), which is what lets a replayed tape aim.
 
+      **A tape can now say what its frames cost** (session 235, tape version 2): `times`, the length of every
+      frame in ms, which a reader has to spend because a frame's length is what decides how many whole steps
+      it carries and therefore which step each recorded press lands on. `playTape({ pacing })` and the viewer
+      both spend a tape's own times, and `tools/retime.js` plays one tape's hands on five clocks and says what
+      each cost (seed 20261006, a 60-second aware run that ended score 2172 / level 12 / kills 141):
+
+      ```
+      pace     frame ms          game time      first check    ending
+      smooth   16.70..16.70ms    59s game       never          score 2172  level 12  kills 141  play
+      jitter   13.70..19.70ms    12s game       check 120      score 180   level 1   kills 13   over
+      hz30     33.33..33.33ms     8s game       check 120      score 59    level 1   kills 4    over
+      hz144     6.94..6.94ms      6s game       check 120      score 42    level 1   kills 3    over
+      stall    16.70..250.00ms    8s game       check 120      score 90    level 1   kills 6    over
+      ```
+
+      Which is the plainest thing this line of work has found: **a tape is a trajectory, not a policy.** Three
+      milliseconds a frame of wander and the hands in the tape are reacting to a world that stopped existing
+      two seconds ago - the ship is dead at 12 seconds instead of running the minute. Version 1 tapes still
+      play, and play exactly (`test/tape-pacing.test.mjs`, and `--play` of a retimed tape: 60/60).
+
 - [x] **...and the viewer that watches one.** A page that steps a stored tape: it needs no new simulation,
       only a playhead over frames the game can already be handed, and it can draw from the same world a run
       draws from. Recorded runs are also the raw material the balance tools have never had - a real player's
@@ -2569,6 +2589,10 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       be flown against the bot's on the same seed - which is the raw material this whole line of work wanted.
       Session 234 made it easier than it looks: a browser's own pointer is already whole-pixel, so a
       browser-recorded tape would be provable in both places by construction, with no rounding mode involved.
+      Session 235 paid the other prerequisite: a tape can carry its frame times (version 2), and both readers
+      spend them - a jittered tape stepped through the viewer in Chromium matched all 60 of its checkpoints -
+      so the recorder has only to write down what each of its frames cost the display and it will be exact on
+      both sides without anyone asking a browser to be a fixed-step machine.
 
 - [x] **Decided what window the deck is priced at**, because the crowd column showed that every
       `line-ab` quote carries one and none of them said which. It is not a free choice and the reason is
