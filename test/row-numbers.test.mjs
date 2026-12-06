@@ -1,10 +1,14 @@
 /**
- * Nothing in the table may be set to a number the sim would divide by.
+ * Every number the sim reads out of the table has to be there, and has to be a number.
  *
- * Session 221 found a crash by mutating a balance row - parking one kind's speed at zero turned up
- * bodies with a NaN hull, and a NaN hull slipped past the "is it still alive" filter and got killed
- * twice. That hunt went through every division in `src/game` (74 sites with a runtime value under
- * the bar) and every one of them is already guarded:
+ * Session 221 broke the game with a mutation and spent a session looking for a bug that was not there.
+ * The mutation appended `// MUT` to the middle of a row's line, which commented out the rest of that
+ * line and took `hull: 3` away with it - and `Math.ceil(undefined * ...)` is NaN, so bodies came out
+ * with a NaN hull, slipped past the "is it still alive" filter in `game/bullets.js`, and were killed
+ * twice, which is the one thing `removeEnemy` throws on. The lesson is not that the game was clean and
+ * the hunt wasted: a row that loses a field is exactly as dangerous as a row that gains a bad number,
+ * and it is the more likely mistake. That hunt also read every division in `src/game` (74 sites with a
+ * runtime value under the bar), and all of them are already guarded:
  *
  *   `hypot(dx, dy) || 1`          - the shove and aim maths: arc, blast, mines, missiles, nova,
  *                                   orbitals, pickups, player, vacuum, bullets
@@ -13,8 +17,8 @@
  *                                   alone instead of being pushed in a direction that does not exist
  *   `if (perCycle === 0)`, `if (total === 0)`, `if (gapRun <= 0)`, `stageTime > 0 ? ... : 1`
  *
- * So a zero in a row is not currently a crash - which is exactly why it can be added by the next row
- * anybody writes. These two rules keep the table on the side the code already stands on.
+ * So a zero in a row is not currently a crash - which is exactly why one can be added by the next row
+ * anybody writes. These rules keep the table on the side the code already stands on.
  */
 
 import { test } from 'node:test';
@@ -57,6 +61,27 @@ test('nothing a row divides by is zero', () => {
     .filter(([ , key, value ]) => names.has(key) && !(value > 0))
     .map(([at, key, value]) => `${at} = ${value}, divided by ${names.get(key)}`);
   assert.deepEqual(bad, [], 'a divided-by row read zero: ' + bad.join('; '));
+});
+
+/**
+ * The fields `game/kinds.js `makeEnemy`` and the wave table read off every body: hull and speed for
+ * the body, score and drop for what it pays, `from`, `cost` and `weight` for when it can appear. A
+ * missing one is not a `undefined` that sits quietly - `hull` in particular goes straight into
+ * `Math.ceil(...)`, and the run fills with bodies that cannot be shot and cannot be killed.
+ */
+const BODY_FIELDS = ['radius', 'speed', 'hull', 'score', 'drop', 'from', 'cost', 'weight'];
+
+test('every body row carries every number the sim reads off it', () => {
+  const missing = [];
+  for (const [id, row] of Object.entries(BALANCE.kinds)) {
+    for (const field of BODY_FIELDS) {
+      const value = row[field];
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        missing.push(`${id}.${field} = ${value}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, [], 'a kind row is missing a number the sim will use: ' + missing.join(', '));
 });
 
 /**

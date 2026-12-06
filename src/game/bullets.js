@@ -247,10 +247,10 @@ export function updateBullets(world, dt) {
       // has already paid out its score, its shards and its split. Dead things are not shootable -
       // and the test has to read `hp > 0` rather than `hp <= 0`, because a body whose hull went
       // non-finite fails both comparisons, and a shot through it would take it out twice, which
-      // `removeEnemy` throws on deliberately. Session 221 found the hole by mutation: park one
-      // walking kind's speed at zero, a body turns up with a NaN hull, sails through `hp <= 0`, dies,
-      // and then dies again. (A speed of zero is legal and shipped - `kinds.sniper`, `bosses.warden`
-      // and `bosses.hive.cells` are bolted down - so it is not zero speed on its own that does it.)
+      // `removeEnemy` throws on deliberately. Nothing shipped can hand a body a NaN hull (session
+      // 221 chased one for a session and it turned out to be its own broken test mutation, a row
+      // that had lost its `hull`); the point is that the safe spelling costs nothing, and a body
+      // whose numbers cannot be read should be left alone rather than killed twice.
       if (!(enemy.hp > 0)) continue;
       // A body this shot has already been through is not a target twice over.
       if (alreadyThrough(bullet, enemy)) continue;

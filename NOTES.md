@@ -21453,6 +21453,10 @@ below about 0.4 s that would be the moment to write that taxonomy properly, with
 
 ## Session 221 - flew every ship against every gun, and the mutation caught a crash instead
 
+> **Correction, later the same day (session 223):** the NaN hull was never the game's. The mutation had
+> appended `// MUT` to the middle of a row's line, which commented out the rest of that line and
+> deleted `hull: 3` with it. Session 223 has the whole thing.
+
 Nothing in the suite had ever flown the hangar's matrix: every test picks the rig its own subject needs. So
 `test/every-ship-gun.test.mjs` boots once and flies all 5 ships x 5 guns the hangar offers - 25 flights, seed
 20261006, 30 s each, aware hand - checking each one scores, kills, and keeps its ship and its crowd's coordinates
@@ -21506,6 +21510,10 @@ watch-vs-prove choice, TRIBUTE's rhythm by keyboard, and the real-GPU plate.
 
 ## Session 222 - audited every division in the sim, and the table is what needs the rule
 
+> **Correction, later the same day (session 223):** the NaN hull was never the game's. The mutation had
+> appended `// MUT` to the middle of a row's line, which commented out the rest of that line and
+> deleted `hull: 3` with it. Session 223 has the whole thing.
+
 The NaN hull of session 221 came out of a divided-by nothing, so the session went through every division in
 `src/game` - 74 sites with a runtime value under the bar - and asked what stops each denominator reaching zero.
 
@@ -21546,3 +21554,53 @@ covers. A runtime guard there would be a number invented to paper over a state t
 Suite: **2768 pass, 0 fail** (from 2764). Reference run unchanged at `74371`, and the only shipped file touched
 was a comment in `game/bullets.js`. No release: nothing a player can see moved. Owner-gated list unchanged -
 closing-speed term and its requote, replay viewer watch-or-prove, TRIBUTE by keyboard, real-GPU plate.
+
+## Session 223 - the NaN hull was my own mutation, and that is worth more than the bug I thought I found
+
+Session 221 closed with a crash and no explanation, and session 222 closed with "the lead stands". It stood for
+about an hour. Picking it up again with nothing else to do, the first thing that came back was: if a hull goes
+NaN, *something* writes it - so instrument the birth instead of the death. Patched `makeEnemy` to shout if the
+hp it computed was not finite, ran the same mutating matrix: **nothing**. Patched `damageEnemy` to shout at a
+NaN damage amount and at an already-NaN hull: **nothing**. Added a per-frame scan of every body across all 25
+flights, the same mutation still in place: **not one non-finite hull anywhere**. The crash was gone, and it was
+gone with the old guards put back, so it had never been the guards either.
+
+**What actually happened.** The session-221 mutation was
+
+```python
+s.replace("radius: 15, speed: 76,", "radius: 15, speed: 0, // MUT")
+```
+
+against the line
+
+```js
+      radius: 15, speed: 76, hull: 3, score: 10, drop: 2,
+```
+
+so the row became `radius: 15, speed: 0, // MUT hull: 3, score: 10, drop: 2,` - a line that ends in a comment,
+carrying no hull, no score and no drop. `stats.hull` was `undefined`, `Math.ceil(undefined * mul * hpScale)` is
+NaN, and the crowd filled with bodies that could not be shot (a NaN hull fails `hp > 0` *and* `hp <= 0`), one of
+which eventually got damaged twice in one step and hit `removeEnemy`'s deliberate throw. The parked speed was a
+red herring twice over: three shipped bodies are already `speed: 0` on purpose, and the speed was not what broke
+it. Verified by re-running the exact mutation shape against the table and watching the new row rule name
+`drifter.hull = undefined`.
+
+**What is worth keeping from it.** Three things.
+
+1. The hardening in `game/bullets.js`, `game/beams.js` and `game/blast.js` stays. It is not a bug fix - no
+   shipped route to a non-finite hull is known, and now none is claimed - it is the cheap side of a coin: ask
+   `hp > 0` and an unreadable body is left alone, ask `hp <= 0` and it is killed twice and the run dies. The
+   comments now say that plainly instead of blaming a parked speed.
+2. `test/row-numbers.test.mjs` gained the rule that would have caught this on the day: every row in
+   `BALANCE.kinds` carries a finite `radius`, `speed`, `hull`, `score`, `drop`, `from`, `cost` and `weight`. A
+   missing field is as dangerous as a bad one and is the likelier mistake, because a missing field is what a
+   careless line edit *is*. Proven to bite with the very mutation that fooled me.
+3. **A mutation must replace a value, never append to a line.** Anything that mutates a source file with `//`
+   comments inside a row is a lie about the row. If a future session wants mutation testing again, the harness
+   should swap the literal (`hull: 3` -> `hull: 0`) and put its label on the line above. Said here because the
+   alternative is that the next session loses a session to my mistake too.
+
+Suite: **2769 pass, 0 fail**. Reference run unchanged at `74371` (this session changed no behaviour - the shipped
+edit was a comment). No release: 1.9.45 already shipped the guards, and what changed here is prose and a test.
+The v1.9.45 changelog line about a crash "that needed a freak to reach it" stands as written - the freak was the
+tooling - but the release notes for the next version should not lean on it as if a player could hit it.

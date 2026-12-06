@@ -10,9 +10,10 @@
  * `hp <= 0` and `hp > 0` agree about every finite hull and disagree about everything else: a body
  * whose hull went NaN fails both comparisons, so `hp <= 0` waves it through as alive, it gets
  * damaged, `NaN > 0` is false so it "dies", and `removeEnemy` throws, on purpose, on a body that is
- * already gone. Session 221 watched that happen: parking one kind's speed at zero turns up a body
- * with a NaN hull, the bullet loop's `hp <= 0` let it through, and a later shot in the same step
- * killed it a second time. Writing the test as `hp > 0` - or `!(hp > 0)` to skip the dead - makes a
+ * already gone. Session 221 watched exactly that happen - to a body the session had made itself, by a
+ * mutation that deleted a row's `hull` field; no shipped row can produce a non-finite hull, and
+ * `test/row-numbers.test.mjs` is what keeps the table that way. Writing the test as `hp > 0` - or
+ * `!(hp > 0)` to skip the dead - makes a
  * non-finite hull read as not-alive, which is the safe answer to give about something you cannot
  * read, and it changes nothing at all about a body with a hull.
  */
