@@ -3884,3 +3884,29 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       DAMAGE 3` in full, and the lesson plate is inside a 320 px glass. Suite **2848 pass**,
       reference run unchanged at 74,371 - the harness is a test tool and nothing here touched
       the simulation - released as **v1.9.54** for the three floor fixes.
+
+      - [x] **The whole frame, netted.** Every fit test so far owns one mark: the clock row, the
+      cards, the boss warning, the award stack, the lesson plate, each staged on its own. That
+      leaves the marks nobody staged together - a boss bar with its name and phase, the vacuum
+      meter, the leech meter, a level-49 XP row, two award plates and a seven-figure score with
+      a rule and an endless crowd beside the clock. So a probe staged the busiest HUD a run ever
+      draws in a 320 px glass and asked of every word the frame painted whether it is on the
+      glass at all. Nothing was off it, which is the whole value of a net: it is worth writing
+      when it finds nothing, because then the next change is caught instead of shipped. The net
+      is now a standing test, `test/hud-glass-fit.test.mjs` (3 tests), and it is cheap - the
+      boss is stood by the schedule rather than flown to, so the file runs in under half a
+      second. The probe did find one thing, about the harness: a word drawn during the arena
+      pass carries **arena metres** in its `x` and `y`, so the first sweep reported an off-
+      camera `VACUUM` label as running to 1535 px in a 320 px glass - blaming the camera for a
+      word that is simply out at sea. The harness now records `at` (where the word landed in
+      device pixels) and `scale` with every word, so a test can tell the frame's own pass from
+      the world's; the HUD pass is the transform that scales by `view.DPR` and translates by
+      nothing. Every fit test that has ever measured a word off `x`/`y` measured the HUD, which
+      is the pass they meant, so nothing else needed changing. Three of them hold: nothing off
+      the glass at 320x320, the XP row clear of the frame-rate readout at 320x300 (the one pair
+      in the frame that is written at the same height and has never been compared), and a roomy
+      window losing none of the marks the tight case is allowed to drop. They bite: 150 px of
+      drift on the XP row trips the net, 60 px trips the clearance, and refusing to draw the
+      boss's phase trips the roomy-window case. Suite **2852 pass** (2848 + the release-notes
+      case v1.9.54 earns + the 3 new), reference run unchanged at 74,371 - nothing shipped is
+      touched, so this rides out with the next release that has a reason to be made.

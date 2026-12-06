@@ -144,6 +144,14 @@ function makeContextStub(counters, drawLog) {
       w: textWidth(text),
       size: fontSize(),
       align: target.textAlign,
+      // Where the word landed on the canvas, and how large the coordinate system that put it there was.
+      // A word drawn during the arena pass carries the camera with it, so its `x` and `y` are arena
+      // metres and no test can ask of them whether they are on the glass; `at` answers that, and `scale`
+      // says which pass a word belongs to - 1 is the frame's own HUD space, and anything else is the
+      // world's. Asked for by test/hud-glass-fit.test.mjs, after a sweep of the whole frame at the floor
+      // size mistook an arena label drawn off-camera for a word that had walked off the screen.
+      at: onto(x, y),
+      scale: matrix.a,
       // `haloText` strokes a word and then fills it, so every haloed word on the card rack is in
       // here twice. A test that counts words asks for the filled ones.
       stroke: stroke,
