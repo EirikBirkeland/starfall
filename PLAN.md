@@ -2152,6 +2152,19 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       it was taken before the five-minute rule, so nothing recorded is now lying; but nobody should try to
       reproduce those four numbers with today's hand, because they cannot.
 
+      And the hand's own arc, on the shipped code rather than the prototype, corrected far more than the
+      ceiling: on 48 aware seeds the deaths went **41 → 24** and the runs that beat the whole schedule
+      **6 → 23**, because the prototype had the same dead-centre hole the test later caught and half its
+      benefit was the bot still standing on live fuses. **PULSAR's share of that hand's deaths fell from 41%
+      to 4%** - seventeen deaths to one - so the enemy session 216 suspected of being over-tuned was never
+      over-tuned at all, and the ceiling now passes with room: the widest killer is **DRIFTER at 29%**, against
+      the 40% limit. On the default careless hand (48 seeds) the same fix moved the middle death from 2m17s to
+      **2m36s**, schedule wins 2 → **4**, PULSAR's share of hull loss 16% → **12%**, and the ceiling is again
+      DRIFTER, at **36%**. Note what is now at the top of both tables: not a late-game mechanic but the
+      plainest drifting body in the game, close to the ceiling on a careless hand. Runs die by walking into
+      things. That is the next thing worth a look, and it is a different question than the one this item was
+      about.
+
       What shipped is not the twelve-line prototype. `kinds.js` now exports **`markOf(enemy)`** - the place, the
       reach read out of the balance row, and how far the fuse has run - and `isMarking` is gone, since one
       accessor saying the whole thing beat two saying half of it. `render/entities.js` draws the circle off

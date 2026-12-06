@@ -21213,3 +21213,39 @@ at 900 s, 8 of 8 at 300 s) written above the number so nobody "restores" it. Not
 `--seconds` but the default's own header and comments, both updated, and `test/line-ab.test.mjs` passes its
 explicit windows anyway (5 pass). Old quotes stand or fall by what their own text says - the header has always
 printed the window it ran, which is the only defence against this that a tool can offer.
+
+### The two arcs on the shipped hand, and what they say the game actually is
+
+I ran the 48-seed arc twice after committing - once on the aware hand the deck is priced with, once on the
+default careless hand - because the prototype's numbers were measured through a hole I had since closed, and
+writing them down as the result would have been the same mistake as quoting a card at a window I had not read.
+
+| 48 aware seeds | blind hand | prototype | shipped |
+| --- | --- | --- | --- |
+| runs that died | 41 | 36 | **24** |
+| won the whole schedule | 6 | 11 | **23** |
+| PULSAR's share of its deaths | 41% (17) | 39% (14) | **4% (1)** |
+| widest killer, against the 40% ceiling | PULSAR - FAIL | PULSAR - PASS | **DRIFTER 29% - PASS** |
+
+The enemy session 216 suspected of being over-tuned was never over-tuned. Seventeen deaths became one. The
+whole PULSAR ceiling story was a bot standing still on a lit fuse, and the correction is much bigger than the
+ceiling margin it first appeared to fix - the prototype had recovered only a quarter of the difference, because
+the case it could not see was the common one.
+
+Careless hand, same 48 seeds, the instrument whose published numbers I should check rather than assume: middle
+death **2m36s** against the 2m17s on record (measured on 192 seeds, so most of that gap is noise and the
+direction is what you would expect - a few long runs now last longer), schedule wins 2 → **4**, PULSAR's share
+of hull loss 16% → **12%**, and the ceiling is DRIFTER again at **36%**. The band still fails, still badly
+(14% of deaths inside 4-9m), and that is the thing the last session's note said: this instrument reads the
+first four minutes and almost nothing else.
+
+**What is now at the top of both killer tables is DRIFTER** - 29% of the aware hand's deaths, 36% of the
+careless hand's, the latter within four points of the ceiling. The plainest drifting body in the game is the
+biggest killer once the measuring hand stops blinding itself, which is a statement about how runs end: people
+die by walking into things, not to late-game mechanics. Nobody has ever looked at that before, because the
+answer was always "PULSAR" and the answer was wrong. Worth its own item later; I am not opening it tonight on
+numbers I have only just made honest.
+
+The game itself is unchanged apart from that one frame of the tell: same balance rows, same schedule, same
+kinds. What changed is that the yardstick can see, and the pricing basis is untouched - the five-minute rows
+came out byte-identical, which is the whole reason the deck did not have to be re-quoted tonight.

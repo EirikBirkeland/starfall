@@ -335,7 +335,8 @@ const rows = results.map((row) => [
 ].concat(row.extras.map((value) => dec(value, 1))));
 
 console.log(table(
-  'the ' + opts.line + ' line, measured on ' + opts.seeds + ' seeds at a ' + clock(opts.seconds)
+  'the ' + opts.line + ' line, measured on ' + opts.seeds + (opts.seeds === 1 ? ' seed' : ' seeds')
+    + ' at a ' + clock(opts.seconds)
     + ' window, ' + (opts.policy === undefined ? DEFAULT_POLICY : opts.policy) + ' bot'
     + (opts.weapon === undefined ? '' : ' flying the ' + BALANCE.weapons[opts.weapon].name)
     + (opts.dash === undefined
