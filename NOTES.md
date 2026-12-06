@@ -21080,3 +21080,45 @@ that instruction outranks a cosmetic console line. Flagged, evidenced, one line 
 No shipped file changed; nothing to release. Process note to self, third time this block: several of these
 loops were already closed by tooling or tests I had not looked for before writing a probe - `tools/` first,
 always.
+
+## Session 216 (2026-12-05) — The first number for the late game on a thinking hand, and it indicted my own measuring instrument
+
+Session 215's finding was that the careless arc is a first-four-minutes instrument: 90% of that batch is
+dead before PLAN's difficulty band even opens, so nothing measured on it can see the late game. The obvious
+follow-up, which I had never done, is to run the arc on a hand that *gets* past minute four.
+
+**`tools/difficulty-arc.js --bot aware --runs 48 --shards 6`, 20-minute window:**
+
+- 41 of 48 died; **the middle one at 8m16s** (against the careless hand's 2m17s).
+- 10 died inside the 4-9 minute band, 11 sooner, 20 later; **1 never died at all and 6 won the schedule**.
+- The ceiling **FAILED**: the widest killer is **PULSAR at 41% of the 41 deaths**, against the 40% ceiling.
+
+That last line looked like a balance regression from a nine-release-old enemy, and it is not one. Two checks
+killed that reading in under a minute:
+
+1. Every one of PULSAR's 17 kills on this hand reads **`blast`** and not one reads `body`. The pulsar's whole
+   identity is the mark: it stamps the ground the ship was standing on, waits `pulse.warn` seconds, then drops
+   the blast there through the game's own blast door (`game/kinds.js`, stage `mark`).
+2. `tools/headless/threats.js` - the bot's eyes, and the thing that decides which way the aware hand walks -
+   contains **zero** mentions of the mark or the pulsar. It models shots in the air, darter lines, spitter
+   mouths, bomber circles and boss cores. A fuse burning under its own feet is not in its vocabulary, so the
+   bot dodges everything except the one mechanic, and then dies of it.
+
+The mechanic is fair to a *player*: the mark is drawn on the floor at the place it was recorded
+(`render/entities.js:711` - "a pulsar's mark is a zone at the place it recorded, not around itself"), so a
+human sees it and walks off it, which is exactly what the bot cannot do. **A third of the thinking hand's
+deaths come from a mechanic the thinking hand is blind to**, so the ceiling - and by extension any ladder,
+`line-ab` row or survival quote read on the aware hand - carries a bias whose sign I can name (the bot dies
+sooner than a watching human would) but whose size I cannot.
+
+**Decision: I did not fix it.** The fix itself is small - a zone threat with a fuse, the same shape as the
+bomber's circle that already works. But the aware bot is the yardstick: `tools/simulate.js --seed 20261006`
+is the reference run, and every card in `balance.js` was priced with that hand at the five-minute rule from
+session 208. Teaching it to see the mark will move the reference run and re-baseline quotes across the whole
+deck - session 114's dash-habit fix is the precedent for what that costs. That is a session of its own, done
+on purpose, not a side effect of a diagnosis. It is written into PLAN as an unchecked item with its cost
+attached, so the next session can start it cold.
+
+Nothing about the *shipped* conclusions changes today: the ceiling's intended reading is the careless hand,
+where it passes at 37% (WEAVER), and the aware-hand numbers are new rather than a correction of anything.
+No shipped file changed.

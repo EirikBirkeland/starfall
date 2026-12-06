@@ -2121,6 +2121,23 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       printed. One test in `test/line-ab.test.mjs`, held against the budget and not against the code.
       Session 208, NOTES.
 
+- [ ] **Teach the bot to see the PULSAR's mark - and then pay for the re-baseline.** The arc's ceiling
+      ("no one kind is the whole game", PLAN 10) is read on the careless hand, where it passes: WEAVER widest
+      at 37%. Read it on the thinking hand and it **fails at PULSAR, 41% of deaths** - 17 of the 41 aware
+      deaths on seeds 1-48, median death 8m16s, six runs winning the schedule (session 216, NOTES). Every
+      one of those 17 reads `blast` and none reads `body`, which is the tell: the pulsar marks the ground the
+      ship stood on and drops the blast a beat later (`kinds.js`, stage `mark`), the mark is drawn on the
+      floor for a player to walk off (`render/entities.js`), and `tools/headless/threats.js` has **zero**
+      entries for it - the bot dodges shots, darter lines, spitter mouths and bomber circles and simply does
+      not see a fuse burning under its own feet. So the metric is not the game's: a third of the thinking
+      hand's deaths come from the one mechanic the hand is blind to, and until that is fixed no ceiling, no
+      ladder and no `line-ab` row can be read on the aware hand as a statement about fairness. The fix is
+      small - a zone threat with a fuse, the same shape as the bomber's circle. The expensive half is what
+      it moves: the aware bot is the yardstick every card in `balance.js` was priced with at the five-minute
+      rule, and `tools/simulate.js --seed 20261006` is the reference run, so teaching it to dodge the mark
+      re-baselines quotes across the whole deck. That is a session of its own, deliberately, and not a side
+      effect of a diagnosis.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped
