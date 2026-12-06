@@ -21249,3 +21249,60 @@ numbers I have only just made honest.
 The game itself is unchanged apart from that one frame of the tell: same balance rows, same schedule, same
 kinds. What changed is that the yardstick can see, and the pricing basis is untouched - the five-minute rows
 came out byte-identical, which is the whole reason the deck did not have to be re-quoted tonight.
+
+---
+
+## Session 218 - the drifter was accused of something the crowd was doing
+
+I opened the item I wrote an hour earlier, did the first reading it asked for, and the whole question turned
+out to be a different question. Two things had to be measured before anyone touched a dial.
+
+**Reading one: is the hand leaving its own personal air on the table?** No. I swept `personalSpace` at ×0.7,
+×1, ×1.5 and ×2 - 91, 130, 195, 260 px - on 48 careless seeds, one knob at a time, and the drifter's share of
+the deaths went **28%, 36%, 28%, 46%**: more room does not make the drifter less responsible, and at twice the
+air it gets *worse*. What the sweep did find is a caution about the band itself:
+
+| the hand's own air | middle death | won the schedule | drifter share |
+| --- | --- | --- | --- |
+| 91 px | 1m48s | 2 | 28% |
+| **130 px (shipped)** | 2m40s | **4** | 36% |
+| 195 px | 3m27s | 0 | 28% |
+| 260 px | 3m22s | 0 | 46% |
+
+A hand that keeps its distance survives longer and wins less - it outlasts the crowd without killing it, which
+is the defensive play and the reason the shipped value stays. But the middle death moves by about a third on
+that one knob, so every band number in this file is a reading of the hand as well as the game and should be
+quoted with the hand's dials next to it.
+
+**Reading two: was one ever there to walk into?** Most of it, yes. So there is a new standing tool,
+`tools/killer-shares.js`, which samples what the arena was made of all the way through the same runs and
+divides a kind's share of the deaths by its share of the crowd:
+
+| careless hand, 48 seeds | of the arena | of the deaths | index |
+| --- | --- | --- | --- |
+| weaver | 6.6% | 29.5% | **4.50** |
+| darter | 5.2% | 20.5% | **3.93** |
+| spitter | 4.4% | 11.4% | 2.59 |
+| drifter | **50.5%** | 36.4% | **0.72** |
+| tank | 27.7% | 2.3% | 0.08 |
+
+The aware hand agrees on the shape: drifter 38.7% of the arena and 29.2% of its deaths (**0.75**), weaver
+**4.21**, darter 2.26 - and its top row is the Eclipse at **60.6**, one final boss in 0.1% of the arena's
+minutes ending 8.3% of its deaths, which is the instrument working rather than a finding.
+
+So the drifter is the *least* dangerous body in the game relative to how often you are standing next to one,
+and it topped the table because it is half the table. The tank is worse at ending runs (0.08) while taking 13%
+of the hulls - it buffs up, it doesn't finish. And the **weaver** is the first suspect this project has had that
+is not the instrument's fault: about 4.2-4.5× its presence on both hands, and 40.6% of all hull loss. That is
+the next item, written with the three checks it has to pass first.
+
+**Decisions made here rather than asked.** The arc's ceiling stays a raw share of deaths: "no one enemy type
+owns the run's death" is about what a player remembers, and a body that is half the arena is memorable however
+harmless each individual one is - so the index is a companion read printed by its own tool, not a new verdict,
+and `difficulty-arc.js`'s header now says so with these numbers in it. And the air stays at 130 px.
+
+The tool came out of a scratch probe, which is worth a note in itself: my probe had a bug where it never passed
+`--policy` to its workers, so both "hands" quietly ran the same one and printed identical tables. The honest
+version passed `--bot` through the shared shard plumbing, reproduced the careless numbers to the sample
+(22,208 samples both), and produced the first real aware-hand reading. Two of the tool's own tests exist to
+keep that plumbing honest, and the suite is at **2,752 pass, 0 fail** with them.

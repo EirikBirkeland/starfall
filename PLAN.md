@@ -2178,19 +2178,49 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       drew it. Two tests guard all of it - `markOf` against the balance row, and the drawn circle against the
       promise, including the faintness regression, which fails when the old arithmetic is put back.
 
-- [ ] **Who is really the biggest killer: DRIFTER, and nobody has looked.** Session 217's two 48-seed arcs put
-      the plainest body in the game at the top of both tables once the hand can see a mark - **29% of the aware
+- [x] **Who is really the biggest killer: DRIFTER, and nobody had looked.** Session 217's two 48-seed arcs put
+      the plainest body in the game at the top of both tables once the hand can see a mark - 29% of the aware
       hand's deaths (7 of 24) and 36% of the careless hand's (16 of 44), that last one within four points of
-      the 40% ceiling**. Every killer table this project has ever printed said PULSAR, and every one of them was
-      the bot failing to dodge a fuse, so this number is new and unexamined. It is not necessarily a problem:
-      "runs end by walking into things" is a fair description of an arena game, and `drifter` is the body a new
-      player meets first and is supposed to learn. But two readings have to be separated before anything is
-      tuned. One, the hand may under-value its own personal space (`meleeWeight` / `personalSpace` in
-      `tools/headless/threats.js`, both measured against bombers and darters rather than against a slow crowd
-      that drifts into you), in which case this is another instrument bias and the answer is a measurement, not
-      a nerf. Two, the drifter's spawn weight and speed really are the thing that ends runs, in which case the
-      ceiling is asking to be looked at. Do the first reading first, and quote it on both hands with the window
-      named, because a killer share means nothing without the window it was counted over.
+      the 40% ceiling. Every killer table this project had ever printed said PULSAR, and every one of them was
+      the bot failing to dodge a fuse, so the number was new and unexamined. Both readings came back, and the
+      answer is that the table was accusing the largest crowd.
+
+      **Reading one, is the hand leaving its own air on the table: no.** `personalSpace` was swept at
+      ×0.7, ×1, ×1.5 and ×2 (91, 130, 195, 260 px) on 48 careless seeds at the 20-minute window, one knob at a
+      time, and the drifter's share of the deaths went **28% / 36% / 28% / 46%** - it does not fall when the hand
+      keeps more room; at twice the air it gets *worse*. So it is not an avoidance artefact. What the sweep did
+      turn up is a caution about the band: the middle death **lengthens** with more air (1m48s, 2m40s, 3m27s,
+      3m22s) while the runs that beat the schedule peak at the shipped value (2, 4, 0, 0). A hand that keeps its
+      distance outlasts and under-kills. The shipped 130 px stays, being the one that wins; but a middle-death
+      figure moves by about a third on that knob alone, so a band reading is a reading of the hand as much as of
+      the game, and it should be quoted with the hand's own numbers next to it.
+
+      **Reading two, was one ever there to walk into: that was most of it.** `tools/killer-shares.js` now
+      samples what the arena was made of all the way through the same runs and divides a kind's share of the
+      deaths by its share of the crowd. On the careless hand the drifter is **50.5% of the arena and 36.4% of
+      the deaths - 0.72**, and on the aware hand **38.7% and 29.2% - 0.75**: fewer runs ended by drifter than
+      its presence earns, on both hands, robustly. The bodies actually killing above their weight are the
+      **weaver (4.50 careless, 4.21 aware)**, the **darter (3.93, 2.26)** and the spitter (2.59 careless). The
+      aware table's top row is the Eclipse at **60.6**, which is the instrument working and not a finding: one
+      final boss in 0.1% of the arena's minutes ended 8.3% of that hand's deaths, and that is what a last wave
+      is for.
+
+      The ceiling itself stays a raw share, deliberately. "No one enemy type owns the run's death" is a sentence
+      about what a player remembers, and a body that is half the arena is memorable however harmless each
+      individual one is; the index is a companion read, printed by its own tool, not a replacement verdict.
+      Both are in `tools/difficulty-arc.js`'s header now so neither gets read alone again.
+
+- [ ] **The weaver is the honest candidate for a dial.** Now that the shares have a denominator, one body is
+      over-lethal on both hands by about the same amount: **weaver, 4.50 on the careless hand and 4.21 on the
+      aware one** - 6.6% of the careless arena taking 29.5% of its deaths and 40.6% of its hulls, on 44 and 24
+      deaths respectively (session 218, 48 seeds, 20-minute window). That is the first time this project has had
+      a suspect that is not an instrument: the drifter is scenery, the pulsar turned out to be a blind spot, and
+      the Eclipse is the Eclipse. Before anything is tuned: it has to be measured at the **five-minute pricing
+      window** the deck is priced at rather than the arc's twenty, because a late arrival's share of a short
+      window is a different number; the weaver's own mechanics (it is the body that draws the ship into a knot,
+      which is a different kind of danger from a body that hits hard) may be exactly what the index is picking
+      up, in which case lowering its weight would flatten the interesting thing; and session 216's lesson
+      applies - check what the hand can see before blaming the enemy.
 
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.

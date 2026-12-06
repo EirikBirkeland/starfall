@@ -61,6 +61,15 @@
 //   The all-hull table under it is the same question on ten times the sample - what the batch spent
 //   every one of its hulls on - which is where a body that never lands the finisher still shows up
 //   as the one doing the work.
+//   And neither table has a denominator, which is the one thing to know before reading either. A
+//   share of deaths is partly a statement about how many of that body were standing there, and
+//   session 218 found that out by dividing: the drifter top the raw table at 36% of deaths while
+//   being 50.5% of the arena - an index of 0.72, fewer deaths than its presence earns - on the same
+//   batch where the weaver took 29.5% of the deaths from 6.6% of the arena (4.50) and the darter
+//   20.5% from 5.2% (3.93). `tools/killer-shares.js` prints that division as a matter of course;
+//   the ceiling below stays a raw share, because "no one enemy type owns the run's death" is a
+//   sentence about what a player remembers, and a common body is memorable however harmless each one
+//   of them is. Read it with the index beside it and the two say different useful things.
 //
 // It is a check and not a report: it exits non-zero when either half of PLAN's sentence fails, so
 // it can be run before a release and read as red or green. `tools/balance-report.js` is the one
