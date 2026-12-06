@@ -22654,3 +22654,69 @@ keyboard hint. At that size every band is contested; the order above is what mak
 broken. Remaining known item from this run of small-window work: the headless `measureText` running ~7% under
 real Chromium, which wants a session of its own because recalibrating it will make some existing fit test
 start failing on purpose, and each of those deserves reading rather than re-tuning around.
+
+## Session 246 - the suite was measuring type in a font nobody plays with
+
+The open item from the fit-test week was the harness's `measureText` running "about 7% under real
+Chromium". Chasing that number properly took the whole session and turned out to be worth three shipped
+bugs, so the shape of it is worth recording carefully.
+
+**The 7% was a typewriter.** The game asks every painter for `"Segoe UI", system-ui, sans-serif`. This
+sandbox has no Segoe UI and its fontconfig answers `fc-match sans-serif` with **LiberationMono** - so
+`system-ui` resolved to a monospace face, and every `measureText` and every screenshot taken here has been
+set at exactly 0.600 of the size per character. The tell was that when I measured 121 of the game's own
+words in real Chromium, all 121 came back at precisely 0.600/char - real letterforms do not agree that
+loudly. Measured one character at a time in a proportional face (Liberation Sans, metric-compatible with
+Arial) the truth is: apostrophe 0.238, space 0.278, `i` 0.278, digits 0.556, most capitals 0.61..0.78,
+`m` 0.889, `W` 0.944, `@` 0.975. So the harness's flat 0.56 was **stingy for capitals** (`THE WARDEN`
+really needs 0.672) and **roomy for lower case** (a sentence needs 0.460). Stingy for capitals is the
+dangerous direction, and capitals are what this game sets its loudest marks in.
+
+**Fix, and how it is now held.** The harness keeps a class table (hair 0.34, lower 0.66, caps 0.80,
+wide 1.00 for `MWmw@%` and the wide dashes, digits 0.60, unknown mark 0.62), every class at or above the
+measured face. `tools/text-calibration.js` is standing now: it measures the corpus in both faces and
+reports 0 of 121 words underestimated against the proportional face with 1.16x median slack; its exit
+code is the verdict. `test/text-metric.test.mjs` keeps the bound without a browser, holding it from both
+ends - never under 15 recorded real measurements, never more than 1.40x over them, plus a test that
+proves no single flat coefficient could have satisfied either. Both directions bite (caps at 0.56 fails
+the bound; lower at 0.95 fails the slack cap).
+
+**Three real bugs that fell out, all at the 320 px floor, all shipped in v1.9.54.**
+- The `SYNERGY` plate was sized to its word then clamped *into* the card, which silently fails when the
+  word is wider than the card: at 76 px it needed 91 px and landed 10.8 px outside on each side. Now sized
+  to the card, with the clamp given a room that exists.
+- A synergy's parent names - the fallback I chose last session, correctly, over dropping the depths - need
+  62 to 77 px in a row with about 52. Next fallback: the parents' **icons** in their own tints joined by a
+  `+`. Icons scale, so they always fit; the arithmetic is exported as `needsMarksRow` so a test can prove
+  it at any card width. A card too narrow for words is not a card that says nothing.
+- The tutorial plate was a fixed 340 px in a window that can be 320, so ten pixels were painted off each
+  edge. Clamped now, and its desktop width re-derived from the longest lesson under the honest metric
+  (366 px) so the lesson is still never shrunk where there is room.
+- Bonus, same cause: the boss name's cap-top was being placed exactly *on* the clock row's baseline - a
+  float rounding away from its own test's promise - and now clears it by 6 px.
+
+**Two of my own tests were wrong, and it is worth writing down why.** `a synergy names both parents at
+every size` had been passing on the mono measurement, and the alarm/award test had assumed a plate always
+finds somewhere to step. At 320 px it does not: the first plate below the band would end 268.1 px down a
+320 px glass, one pixel past the XP bar's room. The awards wait out the alarm and are on the ending card
+regardless, which v1.9.52 already decided that means. When a corrected measurement contradicts a test I
+wrote recently, check the measurement before "fixing" the test.
+
+**Verified in a browser rather than concluded.** A scratch page that imports `render/cards.js` directly and
+calls `drawCards` on a real canvas is a cheap way to see one renderer at any window size with real fonts,
+without booting a whole run to reach a screen. Rack at 320: three tags inside their cards, three pairs of
+marks, nothing clipped. Rack at 1280x720: unchanged, `CHILL 3 + DAMAGE 3` in full. Lesson plate inside a
+320 px glass. Suite **2848 pass**, reference byte-identical at 74,371 (the harness is a test tool; the
+simulation never sees it), released **v1.9.54**.
+
+**Method notes.** `tools/release.sh` failed first time and correctly: my tidy `FONT_KEY = '800 ' + KEY_SIZE +
+'px...'` refactor broke `test/contrast.test.mjs`, which reads a pixel size out of the source *literal*. Kept
+the literal and read the number back out of it instead. The lesson generalises: source-scanning tests pin a
+*spelling*, so indirection in a scanned constant needs the scanner updated in the same breath. Also: when
+proving mutations across several files, rewrite every file from the pristine copies each round - I inherited
+one mutation into two later rounds and had extra failures to explain.
+
+Open, unchanged: whether to recalibrate against *more* real faces (the recorded numbers are one face on this
+box), and the standing note that a screenshot here is monospace, so any look-and-feel judgement from a
+sandbox screenshot is suspect - the owner's machine will render proportionally and slightly differently
+again.
