@@ -20983,3 +20983,50 @@ sound and memory plateaus, but a real leak check belongs in DevTools on real har
 that pooling is now held by a test instead of by the design's good intentions.
 
 2739 → **2742** tests green. No shipped file changed, so no release.
+
+## Session 214 (2026-12-05) — Ran the gates nobody runs, and the arc's own history checked them
+
+`tools/release.sh` runs four things: `simulate.js`, `shake-meter`, `release-stats`, `release-notes`. Three
+other tools say in their own headers that they are shaped to gate a release - `memory-hunt.js`,
+`perf-probe.js`, `alloc-probe.js` - and **nothing runs any of them**. That means any of them could have gone
+red across a hundred releases and no one would have looked. So: look.
+
+- **perf-probe PASS** - five gated scenes, worst step 0.139 ms, dearest frame 3,642 operations, dearest mean
+  3,407, busiest page 0.00 writes a frame.
+- **alloc-probe PASS** - four gated loads, the dearest step throws away 716 B and the empty arena 16 B.
+- **memory-hunt PASS** - the flight retained **0.070 MB a minute** against 0.12 allowed (warm-up slope 0.724,
+  which is pools and sprites reaching their size); sprite cache 9.5 MB of baked pixels against 40 allowed;
+  each wreck left 0.157 MB behind against 0.20. This is the better version of the question I probed by hand
+  in session 213, with a verdict and a budget, and it agrees: nothing is leaking.
+- **challenge-cost PASS** - every rule paid for in the score column, every stored quote still holding.
+- **difficulty-arc**: the known band FAIL, which it reports and does not gate on (it exits 0).
+
+**The arc, refreshed on four times the sample.** 192 careless seeds: 190 died, the middle one at **2m17s**,
+6% died in PLAN's 4-9 minute band - down from the 13% NOTES has carried since session 138 - **172 of them
+(90%) died before 4m00s**, and 2 won the schedule. The ceiling still passes: WEAVER widest at 37% against
+40. Head of the killer table: WEAVER 37%, PULSAR 16%, TANK 12%, DARTER 10%, and THE ECLIPSE taking 1% - the
+final boss barely kills anybody because almost nobody gets there.
+
+**PULSAR was the suspect and is exonerated.** It is the second biggest killer in the game eight releases
+after it shipped - above the basic DARTER - which is exactly what an over-tuned newcomer looks like. So I
+ran the same 48 seeds on `v1.9.35`, the release before it, using that tag's own tree and its own tools
+(a worktree under `.scratch`, removed after), and it came back **byte-identical to the current tree**: 47
+died, median 2m41s, 6 in the band, 1 winner, DRIFTER widest at 34%. Nine releases of new content - a new
+enemy, two synergies, everything since - moved the careless arc by nothing at all. The new enemy adds a way
+to die; it takes deaths that used to be credited to other kinds, and it does not change when runs die.
+
+Which is the finding worth keeping, and it is not about PULSAR: **the careless arc is a first-four-minutes
+instrument.** Ninety per cent of the batch is dead before PLAN's band even opens, so nothing measured on
+that hand can see anything that happens after minute four - no synergy, no boss change, no late dial. Two
+of my own sessions have argued from that arc's insensitivity as though it were evidence about the late game;
+it is evidence about minute two. If a late-game change ever needs measuring, measure it on a hand that
+survives minute four.
+
+Two smaller things. The gap between session 139's four schedule wins and today's one predates `v1.9.35`, so
+it is old drift and not something recent did - and it is a 1-in-48 tail, now measured at 2-in-192. And
+`git worktree list` still carries three stale worktrees under `/tmp` from earlier sessions
+(`base-head`, `s86-head`, `starfall-base`); noticed, left where they are, since something older than this
+session put them there.
+
+No shipped file changed, so no release. The process lesson is first among equals here: **read `tools/`
+before writing a probe** - `memory-hunt.js` has had a memory budget and a verdict for a hundred releases.
