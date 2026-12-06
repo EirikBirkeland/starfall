@@ -58,14 +58,51 @@ function makeGradient() {
 }
 
 /**
- * How wide a character is, as a share of the font size. A real canvas knows the letterforms; this
- * knows that a Latin sentence in a normal UI face runs about this much per character, which is a
- * touch on the generous side of the real number for a bold face - and generous is the direction
- * that matters, because text that fits inside this estimate fits inside a browser. It exists so
- * that `measureText` answers with something the size of the word and the size of the font, which
- * is the only way a test can catch words that walk off the box they were drawn in (render/fit.js).
+ * How wide a character is, as a share of the font size, by class of character.
+ *
+ * This used to be one flat number (0.56) and that number was wrong in the direction that matters. It was
+ * measured on 7 Dec 2026, one character at a time, in this sandbox's Chromium against a real
+ * proportional face - Liberation Sans, which is metric-compatible with Arial - and the letterforms span
+ * more than a factor of four: apostrophe 0.238, `i` 0.278, digits 0.556, most capitals 0.61..0.78,
+ * `m` 0.889, `W` 0.944, `@` 0.975. A flat 0.56 was therefore *stingy* for exactly the marks this game
+ * sets in capitals - a boss's name, a card's name, `ENDLESS`, an award - which run 0.67 per character
+ * in a face people actually have, and was generous for a lower-case sentence (0.46) for the wrong
+ * reason. A fit test written against a stingy estimate blesses a headline that overflows in a browser.
+ *
+ * Every class below sits at or above what the face measures, because the point is a bound and not a
+ * replica: text that fits inside this estimate fits inside a browser. Unknown marks take the middle
+ * value on purpose, and `tools/text-calibration.js` reports which characters those were rather than
+ * letting them pass unnoticed.
+ *
+ * Weight is deliberately not part of this: the face measured here has no 600 cut, so 600 and 800 fell
+ * back to the same bold advances and gave identical numbers. A face with a real semi-bold would be
+ * narrower at 600, which is the generous direction as well.
  */
-const TEXT_ADVANCE = 0.56;
+const ADVANCE_HAIR = 0.34;   // space, `i l j t f I`, and the small marks around them
+const ADVANCE_LOWER = 0.66;  // an ordinary lower-case letter (0.39..0.61 measured)
+const ADVANCE_CAP = 0.80;    // a capital that is not M or W (0.56..0.78 measured)
+const ADVANCE_WIDE = 1.00;   // `M W m w @ %` and the wide dashes (0.83..0.98 measured)
+const ADVANCE_DIGIT = 0.60;  // digits are tabular in every face worth measuring (0.556 measured)
+const ADVANCE_MARK = 0.62;   // punctuation this table does not recognise
+
+const HAIR = " iljtfI.,:;'`!|()[]{}/-";
+const WIDE = 'MWmw@%\u2014\u2013\u2026';
+
+/** The share of a font size that a stretch of text takes, summed over its characters. */
+export function advanceOf(text) {
+  const s = String(text);
+  let total = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (HAIR.includes(ch)) total += ADVANCE_HAIR;
+    else if (ch >= '0' && ch <= '9') total += ADVANCE_DIGIT;
+    else if (WIDE.includes(ch)) total += ADVANCE_WIDE;
+    else if (ch >= 'A' && ch <= 'Z') total += ADVANCE_CAP;
+    else if (ch >= 'a' && ch <= 'z') total += ADVANCE_LOWER;
+    else total += ADVANCE_MARK;
+  }
+  return total;
+}
 
 function makeContextStub(counters, drawLog) {
   const noop = () => {};
@@ -97,7 +134,7 @@ function makeContextStub(counters, drawLog) {
     const found = /(\d+(?:\.\d+)?)px/.exec(String(target.font));
     return found === null ? 12 : Number(found[1]);
   };
-  const textWidth = (text) => fontSize() * TEXT_ADVANCE * String(text).length;
+  const textWidth = (text) => fontSize() * advanceOf(text);
   const logText = (text, x, y, stroke) => {
     if (drawLog.texts === undefined) return;
     drawLog.texts.push({

@@ -75,7 +75,8 @@ const MARKS_FLOOR = 0.04;
 
 const FONT_HEADING = '800 34px "Segoe UI", system-ui, sans-serif';
 const FONT_ASK = '600 12px "Segoe UI", system-ui, sans-serif';
-const FONT_KEY = '800 13px "Segoe UI", system-ui, sans-serif';
+const KEY_SIZE = 13;   // px: the ask chips' keys, and the synergy tag's word
+const FONT_KEY = '800 ' + KEY_SIZE + 'px "Segoe UI", system-ui, sans-serif';
 const GLOW_KEY = 'rgba(94,247,255,0.75)';
 const HALO_GLOW = 96;      // the one glow sprite the panels shine with, stamped bigger
 
@@ -445,10 +446,17 @@ function drawSynergyEdges(ctx, x, y, w, h, id, hovered) {
  * that a narrow card reads "SYNERGY" and not "SYNERG" over the edge of itself.
  */
 function drawSynergyPlate(ctx, tab, card) {
-  ctx.font = FONT_KEY;
+  // Sized to the card rather than to a constant. The plate is not clicked, so it may fit its text, and
+  // a plate wider than its own card cannot be pulled inside it at all: the clamp below needs a room
+  // that exists. Measured 7 Dec 2026 - a 320 px window lays three cards 76 px wide, where `SYNERGY` at
+  // 13 px needed 91 px of plate and the word was painting 10.8 px past the card on each side.
+  const room = Math.max(24, card.w - 10);
+  shrinkToFit(ctx, {
+    size: KEY_SIZE, minSize: 7, fontFor: (each) => font(800, each),
+  }, () => ctx.measureText(SYNERGY_WORD).width + SYNERGY_PLATE_PAD * 2 <= room);
   const width = ctx.measureText(SYNERGY_WORD).width + SYNERGY_PLATE_PAD * 2;
-  const left = clamp(tab.x + tab.w / 2 - width / 2,
-    card.x + 5, Math.max(card.x + 5, card.x + card.w - 5 - width));
+  const slack = Math.max(0, card.w - 10 - width);
+  const left = clamp(tab.x + tab.w / 2 - width / 2, card.x + 5, card.x + 5 + slack);
   const rect = { x: left, y: tab.y, w: width, h: tab.h };
   const cx = rect.x + rect.w / 2;
 
@@ -501,6 +509,15 @@ function drawNeeds(ctx, id, cx, y, widest, w) {
   const plus = widthOf(ctx, NEEDS_PLUS);
   const total = parts.reduce((sum, part) => sum + part.width, 0) + plus * (parts.length - 1);
 
+  // The names are the last thing standing, and even they run out. In the 76 px cards a 320 px window
+  // lays, `CHILL + DAMAGE` needed 6.6 px type against a ladder floor of 8 (measured 7 Dec 2026, with
+  // the harness's honest metric - the one that bounds a real proportional face rather than the
+  // monospace fallback this sandbox paints in). What always fits is the parents' own marks: two icons
+  // in their own tints, the same glyphs the codex and the hangar use for those lines, saying "made of
+  // fire and frost" without spending a pixel of type. A card too narrow for words is not a card that
+  // says nothing.
+  if (total > widest) { drawNeedsMarks(ctx, needs, cx, y, widest); return; }
+
   // Measured and laid out from the middle, because nothing knows how wide the words are.
   let at = cx - total / 2;
   for (let i = 0; i < parts.length; i++) {
@@ -514,6 +531,40 @@ function drawNeeds(ctx, id, cx, y, widest, w) {
     at += parts[i].width;
   }
   ctx.textAlign = 'center';
+}
+
+/**
+ * A synergy's parents as two tinted marks instead of two names, for a card too narrow to spell them.
+ * The `+` is set by the marks and not by the font, because at this size the font has already been asked
+ * as much as it can give and the row is no longer made of type.
+ */
+function drawNeedsMarks(ctx, needs, cx, y, widest) {
+  const row = needsMarksRow(widest, needs.length);
+  let at = cx - row.total / 2;
+  ctx.textAlign = 'center';
+  for (let i = 0; i < needs.length; i++) {
+    if (i > 0) {
+      haloText(ctx, '+', at + row.gap / 2, y, PALETTE.uiFaint, 'rgba(111,143,176,0.3)');
+      at += row.gap;
+    }
+    const parent = lineOf(needs[i].line);
+    drawIcon(ctx, parent.icon, at + row.each / 2, y - row.each * 0.34, row.each,
+      withAlpha(tintOf(parent.icon), 0.95));
+    at += row.each;
+  }
+}
+
+/**
+ * How wide a synergy's parents' marks can be in a card that has `widest` px to spare. Said on its own,
+ * outside the painter, for the same reason every other layout fact here is said outside the painter: a
+ * test with no pixels can then prove the row fits at any card width instead of trusting that the icon
+ * size chosen two files away was small enough. Icons scale, so they always do fit - which is the whole
+ * reason they are what a too-narrow card falls back to.
+ */
+export function needsMarksRow(widest, count) {
+  const gap = Math.max(5, Math.min(12, widest * 0.09));
+  const each = Math.max(4, Math.min(16, (widest - gap * (count - 1)) / count));
+  return { each: each, gap: gap, total: each * count + gap * (count - 1) };
 }
 
 /** How wide a synergy's `BURN 3 + CHILL 3` is, in the ctx's current font. */

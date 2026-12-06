@@ -113,13 +113,23 @@ test('an award steps past the alarm instead of lying across it', () => {
   pushAwardToast({ name: 'QUARTER HOUR', says: 'survive fifteen minutes', dust: 120 });
   advanceToasts(0.4);
   const stack = toastLayout();
-  assert.ok(stack.length >= 1, 'the alarm does not swallow the awards; it moves them');
   for (const plate of stack) {
     assert.ok(plate.y + plate.h <= band.top || plate.y >= band.bottom,
       `"${plate.name}" rests at ${plate.y.toFixed(0)}..${(plate.y + plate.h).toFixed(0)} across the`
       + ` alarm's band at ${band.top.toFixed(0)}..${band.bottom.toFixed(0)}`);
   }
+  // At this size the alarm owns the middle of the glass and there is nowhere to step to: the one plate
+  // that fits above the band is inside it, and the first plate below it would end 268.1 px down a 320 px
+  // glass, one pixel past the room the XP bar keeps (measured 7 Dec 2026). So the awards wait. That is
+  // not an award lost - game/awards.js banks each one the moment it is earned and the ending card writes
+  // the whole set out - and it is the same standing that already refuses a fifth plate.
+  assert.equal(stack.length, 0, 'the alarm holds the glass at 320 px, and the awards wait for it');
+  // ...and it is the alarm that took them, not a stack that stopped working.
+  field.boss = null;
+  advanceToasts(0.4);
+  assert.equal(toastLayout().length, 2, 'the same two plates come back the moment the warning is down');
   clearToasts();
+  stage(0, 320, 320);
 });
 
 test('a desktop window with an alarm up still shows all four awards, clear of the band', () => {

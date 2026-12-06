@@ -3761,6 +3761,9 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       caution over every fit test in the suite and the reason a hairline fit wants a real window to settle
       it. Suite **2837 pass** (2833 + the release-notes case v1.9.50 earns + the 3 new), reference run unchanged, released as **v1.9.51**.
 
+      *Corrected one session later, in the v1.9.54 entry: that comparison was not against what a player's
+      browser does. The caution stands - a hairline fit wants a real window - but the gap is not a flat 7%.*
+
       Noted, not fixed: at 320x320 the award plates and the tutorial's `W A S D TO FLY` sit across the
       boss warning, because all three want the same band of a very short window. Neither the fix nor the
       collision is about the same pair of neighbours, and the plates-vs-alarm overlap is the next one in
@@ -3826,3 +3829,58 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       keyboard hint, because a 320 px window is full of things that each need a band of their own. The order
       above is what makes that survivable - the alarm reads, the hint reads, and the award is on the ending
       card either way.
+
+      - [x] **The suite had been measuring type in a font nobody plays with.** That entry's
+      caution was worth 7%, and being wrong about it turned out to be worth three shipped bugs.
+      So the number was chased down with a standing tool, `tools/text-calibration.js`, which
+      takes the words the game actually paints - every card name, effect and flavour, the boss
+      names and blurbs, every award line, HUD words - and measures them against real Chromium.
+      Two things fell out:
+
+      1. **This sandbox has none of the fonts the game asks for.** The family everywhere is
+        `"Segoe UI", system-ui, sans-serif`, and `fc-match sans-serif` here answers
+        `LiberationMono` - so every word in every screenshot taken here, and every `measureText`
+        in the earlier probes, was set in a **monospace** face at exactly 0.600 of the size per
+        character. That is what the "7%" was comparing against: a typewriter.
+
+      2. **Against a real proportional face the error is not a percentage at all.** Measured one
+        character at a time in Liberation Sans (metric-compatible with Arial): apostrophe 0.238,
+        space 0.278, `i` 0.278, digits 0.556, most capitals 0.61..0.78, `m` 0.889, `W` 0.944.
+        `THE WARDEN` needs **0.672** per character and a lower-case sentence needs **0.460**, so
+        the harness's flat 0.56 was stingy for the marks the game sets in capitals - boss names,
+        card names, awards, `ENDLESS` - and roomy for everything else. A fit test could bless a
+        caps headline that overflows in a browser, which is the exact failure its own header
+        claimed to prevent. The harness now keeps a class table (hair 0.34, lower 0.66, caps
+        0.80, wide 1.00, digits 0.60, unknown mark 0.62, every class at or above what the face
+        measures) instead of one number. `tools/text-calibration.js` checks the table against
+        reality when a browser is to hand - **0 of 121 words underestimated** against the
+        proportional face, median 1.16x - and `test/text-metric.test.mjs` keeps the bound honest
+        when one is not, holding it from both ends: never under the recorded measurements, never
+        more than 1.40x over them, and recording in a test why no single flat coefficient could
+        have done the job at all.
+
+      **What that found, all three real and all three at the 320 px floor.** The `SYNERGY` plate
+      was sized to its word and then clamped into the card, which cannot work when the word is
+      wider than the card: at 76 px the plate needed 91 px and the clamp, given a room that did
+      not exist, pushed it 10.8 px out on each side. It is sized to the card now. The parents'
+      names - the fallback session 241 chose, correctly, over dropping the depths - need 62 px
+      (`BURN + CHILL`) to 77 px (`CHILL + DAMAGE`) in a row with about 52 px to live in, so the
+      next fallback is the parents' **marks**: two icons in their own tints joined by a `+`,
+      which scale, so they always fit, and which say the same thing without spending type. And
+      the tutorial plate was 340 px wide in a window that can be 320, so ten pixels of it were
+      painted off each edge of the phone; it is clamped to the glass now and its width was now
+      sized from from the longest lesson under the honest metric (366 px), so the lesson is
+      still never shrunk where there is room. A third of the same finding: the boss name was
+      being placed with its cap-top exactly *on* the clock row's baseline, one float rounding
+      from its own promise, and now clears it by 6 px. Two of my own earlier tests disagreed
+      with the corrected metric and both were the metric's fault, not the tests': `a synergy
+      names both parents at every size` had been passing on the mono measurement, and the award-
+      stack test at 320 px had assumed a plate always finds somewhere to go - it does not (it
+      misses the room by one pixel), so the awards wait out the alarm and are on the ending card
+      regardless, which is what v1.9.52 already decided that means.
+
+      Verified in real Chromium rather than concluded: the rack at 320 px shows three tags
+      inside their cards and three pairs of marks, the desktop rack still spells `CHILL 3 +
+      DAMAGE 3` in full, and the lesson plate is inside a 320 px glass. Suite **2848 pass**,
+      reference run unchanged at 74,371 - the harness is a test tool and nothing here touched
+      the simulation - released as **v1.9.54** for the three floor fixes.

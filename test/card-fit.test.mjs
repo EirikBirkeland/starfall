@@ -27,7 +27,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { bootGame } from '../tools/headless/harness.js';
 import { FRAME_MS } from '../tools/headless/bot.js';
-import { askLayout, cardLayout, drawCards } from '../src/render/cards.js';
+import { askLayout, cardLayout, drawCards, needsMarksRow } from '../src/render/cards.js';
 import { ellipsize, fitOneLine, fitParagraph, wrapRows } from '../src/render/fit.js';
 import { LINES } from '../src/game/upgrades.js';
 import { BALANCE } from '../src/game/balance.js';
@@ -216,20 +216,46 @@ function needsWordsAt(W, H) {
   return paint(['thermalShock', 'kindling', 'frostbite'], W, H).map((word) => word.text);
 }
 
-test('a synergy names both parents at every size, and drops the depths before the edge', () => {
+test('a synergy names both parents, and shows their marks when the card cannot hold the names', () => {
   const roomy = needsWordsAt(1280, 720);
   for (const word of ['BURN 3', 'CHILL 3', 'LEECH 3', 'DAMAGE 3']) {
     assert.ok(roomy.includes(word), 'a card with room shows the depth it needs: ' + roomy.join(' | '));
   }
 
-  // A 320 px window lays three cards 76 px wide, and the row overshoots even at eight-pixel type - so
-  // the depths go and the names stay. Measured, not assumed: 2.3 px to 6.8 px per side over the card.
+  // A 320 px window lays three cards 76 px wide, and the marks row has about 52 px of that to live in.
+  // `BURN + CHILL` needs 62 px there even at the ladder's eight-pixel floor, and `CHILL + DAMAGE` needs
+  // 77 (measured 7 Dec 2026 against the harness's honest metric, which bounds a real proportional face
+  // rather than the monospace fallback this sandbox paints in - the row looked like it fitted until the
+  // metric was fixed, which is how the 6 Dec pass on it was wrong). So the depths go first, because they
+  // are a receipt, and then the names, because nothing about them scales. What is left are the parents'
+  // own marks in their own tints - the glyphs the codex and the hangar use - which always fit.
   const tight = needsWordsAt(320, 320);
-  for (const name of ['BURN', 'CHILL', 'LEECH', 'DAMAGE']) {
-    assert.ok(tight.includes(name), 'both parents are still named on a 76 px card: ' + tight.join(' | '));
-  }
   assert.ok(!tight.some((word) => /^[A-Z]+ 3$/.test(word)),
-    'and it is the rank numbers that gave way, not the parents: ' + tight.join(' | '));
+    'the rank numbers give way first: ' + tight.join(' | '));
+  for (const name of ['BURN', 'CHILL', 'LEECH', 'DAMAGE']) {
+    assert.ok(!tight.includes(name),
+      `and at this width ${name}'s name is drawn as its mark, not as type that would hang over: `
+      + tight.join(' | '));
+  }
+  assert.equal(tight.filter((word) => word === '+').length, 3,
+    'each of the three synergy cards joins its two marks with one +: ' + tight.join(' | '));
+
+  // And a card with room still spells them out, at a width between the two regimes.
+  const middle = needsWordsAt(390, 844);
+  assert.ok(middle.includes('BURN') || middle.includes('BURN 3'),
+    'a phone held upright gets the names: ' + middle.join(' | '));
+});
+
+test('a synergy\'s marks always fit the card that carries them', () => {
+  // The fallback is only an answer if it cannot itself overflow. Icons scale, so the row is built from
+  // the room it was given; this proves the sums for every card width the rack is ever asked to lay.
+  for (const widest of [36, 44, 52, 67, 90, 140, 200, 260]) {
+    for (const count of [2, 3]) {
+      const row = needsMarksRow(widest, count);
+      assert.ok(row.total <= widest, `${count} marks in ${widest} px need ${row.total.toFixed(1)}`);
+      assert.ok(row.each >= 4, `${count} marks in ${widest} px leave each mark ${row.each.toFixed(1)} px`);
+    }
+  }
 });
 
 test('the rack and the row of asks under it stay inside the window it was given', () => {

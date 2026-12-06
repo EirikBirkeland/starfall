@@ -393,6 +393,7 @@ const WARN_MARGIN = 28;       // px of window kept clear at each edge for that l
 const warnLineFont = (size) => '600 ' + Math.round(size) + 'px "Segoe UI", system-ui, sans-serif';
 const WARN_AT = 0.34;         // where down the window the name lands, as a share of its height
 const CAP_OF_SIZE = 0.72;     // how much of a font size a capital letter stands up
+const WARN_CLEAR = 6;         // px of glass between the clock row and the top of the name
 const WARN_MARK_AT = 24;      // px under the name's baseline that `INCOMING` sits
 const WARN_LINE_AT = 46;      // ...and the sentence that says what the fight does
 const WARN_BELOW = 5;         // px of descender below that sentence's baseline
@@ -499,7 +500,7 @@ function drawBossBar(ctx, W, boss) {
 export function bossWarningBand(H) {
   const boss = world.boss;
   if (boss === null || bossWarning(boss) <= 0) return null;
-  const y = Math.max(H * WARN_AT, VACUUM_AT + WARN_NAME * CAP_OF_SIZE);
+  const y = Math.max(H * WARN_AT, VACUUM_AT + WARN_NAME * CAP_OF_SIZE + WARN_CLEAR);
   return { top: y - WARN_NAME * CAP_OF_SIZE, bottom: y + WARN_LINE_AT + WARN_BELOW };
 }
 
@@ -519,8 +520,10 @@ function drawBossWarning(ctx, W, boss) {
   // block of score, best, clock and gun, and the HUD already keeps a line for that: `VACUUM_AT`,
   // "under the GUN line's baseline". At a full-height window a share of the glass sits well below it,
   // so this only bites under about 440 px of height - which is exactly where the name used to land
-  // across those four lines, visible in a 320x320 window as of 6 Dec 2026.
-  const y = Math.max(view.H * WARN_AT, VACUUM_AT + name.size * CAP_OF_SIZE);
+  // across those four lines, visible in a 320x320 window as of 6 Dec 2026. It clears that line rather
+  // than touching it: with the cap-top sitting exactly on the clock row's baseline the two are one
+  // rounding apart, which is not a promise a test can hold (7 Dec 2026).
+  const y = Math.max(view.H * WARN_AT, VACUUM_AT + name.size * CAP_OF_SIZE + WARN_CLEAR);
 
   ctx.font = warnNameFont(name.size);
   haloText(ctx, name.text, W / 2, y, withAlpha(PALETTE.bossWarn, pulse),

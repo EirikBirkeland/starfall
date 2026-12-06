@@ -192,6 +192,26 @@ test('each lesson, put on the glass, is painted inside its plate', async () => {
 
 // --- the plate in a visit -----------------------------------------------------
 
+test('the plate never hangs off the window it was given', async () => {
+  // A fixed pill in a window that is not fixed. The plate was 340 px wide and the glass can be 320 px -
+  // the size the frame refuses to report anything under - so ten pixels of it were painted off each edge
+  // of the phone, the words being fine while the frame around them was not (measured 7 Dec 2026).
+  // Nothing about the lesson changes with the window, so the layout is asked directly, at every size the
+  // game is played at and two that are smaller than anyone would choose.
+  await visit({ tips: [] });
+  launch();
+  frames(3);
+  for (const [W, H] of [[320, 320], [330, 560], [360, 640], [420, 320], [1280, 720]]) {
+    const plate = tutorialLayout(W, H);
+    assert.notEqual(plate, null, W + 'x' + H + ' has a lesson to teach');
+    assert.ok(plate.x >= 8, W + 'x' + H + ': the plate starts at ' + plate.x.toFixed(1));
+    assert.ok(plate.x + plate.w <= W - 8,
+      W + 'x' + H + ': the plate runs to ' + (plate.x + plate.w).toFixed(1) + ' of a ' + W + ' px glass');
+    assert.ok(plate.textW <= plate.w - 16,
+      W + 'x' + H + ': the words keep ' + plate.textW + ' px inside a ' + plate.w + ' px plate');
+  }
+});
+
 test('a thumb\'s hint sits above its controls, not under the DASH button', async () => {
   await visit();
   launch();

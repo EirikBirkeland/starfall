@@ -26,7 +26,13 @@ import { haloText } from './hud.js';
 import { roundRect } from './shapes.js';
 
 const PLATE = {
-  wide: 340,          // px: wider than the award plates, because this is the longest line of the two
+  // px: wider than the award plates, because this is the longest line of the two. Sized by the longest
+  // lesson - `MOUSE TO AIM · HOLD LEFT TO FIRE`, which needs 325 px at the plate's 15 px type when the
+  // width is estimated the way the harness estimates it, generously for a real face (7 Dec 2026). Under
+  // the flat metric this used to be measured against it fitted in 340 with room to spare, and that room
+  // was an artefact: the metric was counting a monospace fallback this box paints in, not a UI face.
+  wide: 366,
+  edge: 12,           // px of glass to keep clear at each side, whatever the window
   tall: 40,           // px
   radius: 10,         // px of corner, the same roundness every plate on this game's glass has
   side: 18,           // px of plate to the left and right of the words
@@ -61,7 +67,10 @@ export function tutorialLayout(W, H) {
   const glow = prompt.out > 0 ? prompt.out / spec.away : Math.min(1, prompt.age / spec.arrive);
   if (glow <= 0) return null;
 
-  const x = (W - PLATE.wide) / 2;
+  // Never wider than the window will allow: a plate that hangs off the glass teaches nothing, and a
+  // 320 px window - the size the frame refuses to report anything under - is a real phone.
+  const wide = Math.min(PLATE.wide, W - PLATE.edge * 2);
+  const x = (W - wide) / 2;
   // A thumb's plate cannot live in the bottom strip: the floating stick and the DASH button own it,
   // and a hint that says TAP DASH must not be under the button that says DASH. It sits under the
   // top HUD instead, above every control. The lessons are the first minutes of a save, before any
@@ -71,15 +80,15 @@ export function tutorialLayout(W, H) {
     text: says,
     x: x,
     y: y,
-    w: PLATE.wide,
+    w: wide,
     h: PLATE.tall,
     glow: glow,
     // Where the words go, said separately because that is where a test looks: the plate moves and its
     // words move with it, and the fit needs the width the words are allowed to have. The words are
     // centred on the plate, so `textX` is its middle and not its left edge.
-    textX: x + PLATE.wide / 2,
+    textX: x + wide / 2,
     textY: y + PLATE.tall / 2 + TEXT_RAISE,
-    textW: PLATE.wide - PLATE.side * 2,
+    textW: wide - PLATE.side * 2,
   };
 }
 
