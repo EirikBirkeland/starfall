@@ -57,6 +57,12 @@
      under it exactly as it does behind the pause. */
   .screen.aside { opacity: .1; }
   .screen.hidden { opacity: 0; visibility: hidden; }
+  /* A panel the floor could not shrink enough (ui/screens.js `fitPanel`) is hung from its top instead
+     of centred, so what falls off the glass is the foot of the panel - the last rows, and the prices
+     on them - and never its heading. Centred, a panel taller than the window loses both ends at once,
+     and the first thing a player looks for is the first thing gone. */
+  .screen.spill { justify-content: flex-start; }
+  .screen.spill > * { transform-origin: top center; }
 
   /* The two ending cards are one card in two moods, and a late run's card is tall: a full build,
      every hull written down, the day, the rule, the awards. They are scaled as one body by

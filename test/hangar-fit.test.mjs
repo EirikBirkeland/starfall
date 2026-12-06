@@ -104,6 +104,24 @@ test('a panel that needs more than the floor will not be shrunk past it', () => 
   game.setViewport(W, H);
 });
 
+test('a panel the floor cannot save hangs from its top, so the heading stays on the glass', () => {
+  // That sentence above - "the clip it leaves is on the rows below the fold" - is the promise, and
+  // until it was a test it was not true: a centred panel taller than its window loses both ends at
+  // once, and what went off the top was the panel's own name and its first rows (measured in a real
+  // browser at 320x320: the hangar's body sat at -142..462). `fitPanel` now flags a panel that is
+  // still taller than the window at the floor, and the layer hangs it from the top instead.
+  assert.equal(game.screen.hangarSpill, false, 'a panel that fits is centred, as it always was');
+  game.setViewport(640, 360);
+  assert.equal(scale(), 'scale(0.600)', 'the floor again');
+  assert.equal(game.screen.hangarSpill, true,
+    'and a panel taller than the window even at the floor is hung from its top: what is lost is the '
+    + 'last rows, which is the half of the panel a player can live without');
+  game.setViewport(1280, 620);
+  assert.equal(game.screen.hangarSpill, false,
+    'and it is centred again the moment the window has the height');
+  game.setViewport(W, H);
+});
+
 test('the codex is fitted the same way, because it needs it more', () => {
   // Three columns of the longest sentences in the game (game/codex.js), so this is the panel most
   // likely to run out of window - and it is fitted by the same arithmetic on the same three moments

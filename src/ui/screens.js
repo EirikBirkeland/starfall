@@ -814,11 +814,19 @@ export function fitOpenPanel() {
  */
 function fitPanel(body, screen) {
   if (body === null || screen === null) return;
-  const scale = scaleToFit(
-    { w: body.offsetWidth, h: body.offsetHeight },
-    { w: screen.clientWidth, h: screen.clientHeight });
+  const need = { w: body.offsetWidth, h: body.offsetHeight };
+  const have = { w: screen.clientWidth, h: screen.clientHeight };
+  const scale = scaleToFit(need, have);
   // No transform at all when it fits, so the common case costs nothing and leaves nothing to undo.
   body.style.transform = scale === 1 ? '' : 'scale(' + scale.toFixed(3) + ')';
+  // And when even the floor is not enough - the panel is still taller than the window - hang it from
+  // its top, so what falls off the glass is the foot of the panel and never its heading. Before this
+  // existed a 320x320 window put the hangar's body at -142..462 (real Chromium, 6 Dec 2026): the
+  // title and the first ship rows were above the glass, which is the opposite of what the floor is
+  // for. `clientHeight` is the layer's padding box, so a panel flagged here is one that cannot be on
+  // the glass whole at any position; the flag only chooses which end is lost. The half pixel is a
+  // hair: a panel that fills the window to the last fraction of one is a panel that fits.
+  screen.classList.toggle('spill', need.h * scale > have.h + 0.5);
 }
 
 /** How much of the glass an ending card leaves alone: the HUD is not part of the card. */
@@ -851,10 +859,18 @@ export function fitEndCard(screen, body) {
   const bottom = (style !== null && parseFloat(style.paddingBottom)) || END_BOTTOM;
   const left = (style !== null && parseFloat(style.paddingLeft)) || END_SIDE;
   const right = (style !== null && parseFloat(style.paddingRight)) || END_SIDE;
-  const scale = scaleToFit(
-    { w: body.offsetWidth, h: body.offsetHeight },
-    { w: screen.clientWidth - left - right, h: screen.clientHeight - top - bottom });
+  const room = { w: screen.clientWidth - left - right, h: screen.clientHeight - top - bottom };
+  const need = { w: body.offsetWidth, h: body.offsetHeight };
+  const scale = scaleToFit(need, room);
   body.style.transform = scale === 1 ? '' : 'scale(' + scale.toFixed(3) + ')';
+  // The same hang the panels get (see `fitPanel`): a card the floor cannot shrink enough is hung from
+  // the top of the strip the HUD leaves it, so what stays on the glass is the title, the score and
+  // what killed you, and what runs off the bottom is the awards and the launch hint. Measured in a
+  // real browser (6 Dec 2026): a 320x320 window needs 0.34 of a death card's height and the floor
+  // gives 0.6, so centred it sat at 14..322 - under the HUD's own score at the top, and 2 px off the
+  // glass at the bottom. Hung from the top it starts at 64, which is where the HUD stops. The half
+  // pixel is the same hair `fitPanel` uses: a card that fills the strip exactly is a card that fits.
+  screen.classList.toggle('spill', need.h * scale > room.h + 0.5);
 }
 
 /** Fit both ending cards, up or not: a resize is the one moment either can change its answer. */

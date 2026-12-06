@@ -3699,3 +3699,33 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
 
       Still open, and deliberately not touched today: a boss's introduction name - world-space, centred,
       sized for a desktop - lies across the HUD clock row at 320 px. Same class, different painter.
+
+- [x] **A panel that cannot be shrunk enough is hung from its top, so it loses its foot and not its head.**
+      The panels are fitted by `scaleToFit`, which shrinks the whole panel as one picture down to a floor of
+      `0.6` - and `test/hangar-fit.test.mjs` has said, in prose, that "the clip it leaves is on the rows
+      below the fold". That sentence was a promise and it was not true. A centred panel taller than its
+      window loses *both* ends at once: measured in real Chromium at 320x320 (6 Dec 2026) the hangar's body
+      lay at **-142..462**, so the HANGAR title, the purse and the first ship rows were above the glass and
+      the last rows below it. Same for the codex (-261..581) and the settings (-58..378). Prose found it
+      while looking for something else: the short-window rule in `index.html` hides the shop chips and says
+      "HANGAR · CODEX · SETTINGS NEED PORTRAIT", but the *keys* are bound in `core/keymap.js` and nothing in
+      `src/` reads a media query - so a keyboard in a short window still opened a panel the page had just
+      said would not fit, and got half of it above the glass. Widening the question also cleared up a
+      misunderstanding worth writing down: `scaleToFit` fits *width* as well as height, so a narrow window
+      was never the danger; only the height can reach the floor.
+
+      `fitPanel` now flags a panel that is still taller than the window at the floor, and `index.html` hangs
+      a flagged panel from its top (`justify-content: flex-start`, `transform-origin: top center`). Measured
+      after: the hangar at 320x320 runs **24..629** - heading, purse and four ship rows on the glass, the
+      fifth ship below the fold, which is the half of the panel a player can live without. The same floor
+      and the same centring turn out to apply to the two ending cards, which reserve 64 px of HUD at the top
+      and 84 at the bottom: a 320x320 window wants 0.34 of a death card and the floor gives 0.6, so centred
+      it sat at 14..322 - its own score under the HUD's score, and 2 px off the glass. Hung from the top it
+      starts below the HUD and gives up its launch hint instead of its headline.
+
+      Tests: `hangar-fit` grows a test that a fitted panel is centred, that a floored one is flagged, and
+      that it is centred again the moment the window has the height (proven to bite by pinning the flag off -
+      which also cascades three later tests, since they share one game and a failed assertion leaves the
+      window where the failure found it); `end-card-fit` grows the same arithmetic on a stand-in that now
+      has to model a class list, because the fit writes one. Suite **2833 pass**, reference run unchanged,
+      released as **v1.9.50**.

@@ -1404,6 +1404,8 @@ export async function bootGame(options) {
         hangarDust: elements.hangarDust.textContent,
         // How the panel was fitted to the window (ui/screens.js `fitHangar`). '' is "it fit".
         hangarScale: elements.hangarBody.style.transform || '',
+        // Whether the fit hit its floor and the panel is hung from the top instead of centred.
+        hangarSpill: elements.hangarScreen.classList.contains('spill'),
         // The rack, as the player reads it: one line per ship, naming the ship and the gun it
         // brings and the numbers it is priced on, which one is lit up, and which ones the purse has
         // not bought yet (game/ships.js is what they are built from, game/hangar.js what it costs).
@@ -1426,6 +1428,7 @@ export async function bootGame(options) {
         codexHidden: elements.codexScreen.classList.contains('hidden'),
         codexTally: elements.codexTally.textContent,
         codexScale: elements.codexBody.style.transform || '',
+        codexSpill: elements.codexScreen.classList.contains('spill'),
         // Which of the codex's five racks are on the glass, in the order the page paints them and under
         // the titles it writes above them. A thumb is walked through them one at a time and a wider visit
         // sees all five (ui/screens.js `showCodex`), so this is the difference between "the panel is up"
@@ -1450,6 +1453,7 @@ export async function bootGame(options) {
         pauseHidden: elements.pauseScreen.classList.contains('hidden'),
         pauseHint: elements.pauseHint.textContent,
         pauseScale: elements.pauseBody.style.transform || '',
+        pauseSpill: elements.pauseScreen.classList.contains('spill'),
         pauseHead: elements.pauseHead.textContent,
         pauseFacts: elements.factRow.children.map(plainRow),
         pauseBuild: elements.buildRow.children.map(entryRow),
@@ -1458,6 +1462,7 @@ export async function bootGame(options) {
         // cursor is (game/settings.js, audio/engine.js, ui/screens.js `showSettings`).
         settingsHidden: elements.settingsScreen.classList.contains('hidden'),
         settingsScale: elements.settingsBody.style.transform || '',
+        settingsSpill: elements.settingsScreen.classList.contains('spill'),
         settingsNote: elements.settingsNote.textContent,
         settingsRows: elements.settingRow.children.map(settingRow),
         // The controls rack behind the settings panel: whether it is up, how it was fitted, its two
@@ -1465,6 +1470,7 @@ export async function bootGame(options) {
         // it wears (core/keymap.js, main.js).
         keysHidden: elements.keysScreen.classList.contains('hidden'),
         keysScale: elements.keysBody.style.transform || '',
+        keysSpill: elements.keysScreen.classList.contains('spill'),
         keysNote: elements.keysNote.textContent,
         keysHint: elements.keysHint.textContent,
         keysRows: elements.keyRow.children.map(keyRow),
