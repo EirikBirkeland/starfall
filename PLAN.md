@@ -2138,6 +2138,18 @@ a replay viewer driven by the seed and recorded input. Write new items here befo
       re-baselines quotes across the whole deck. That is a session of its own, deliberately, and not a side
       effect of a diagnosis.
 
+      **The cost is measured now, and it is cheap** (session 216: the threat was prototyped in
+      `threats.js`, measured, and taken back out). The reference run moves **73,953 → 74,214** - +0.35%, same
+      level, same build - because the pulsar arrives at 560 s and a ten-minute reference run hardly meets it,
+      and the deck is priced at five minutes, where the kind cannot appear at all, so **no card quote moves**.
+      What does move is anything read on a long window: on 48 aware seeds the deaths go **41 → 36**, the
+      schedule wins **6 → 11**, and the ceiling goes from **41% FAIL to 39% PASS** with PULSAR still top of
+      the killer table. Note what that middle number says about the *game*: the late game is more winnable
+      than session 139 recorded, and it was the hand that was blind, not the arena that was cruel. Three
+      things the prototype skipped and the fix must not: a `markOf(enemy)` predicate in `kinds.js` so the reach
+      comes from the balance row and not a hardcoded 96; the two new `SKILL` numbers measured the way session
+      114 measured the dash habit, not guessed at; and the stored reference line updated wherever it is held.
+
 - [x] **Input tapes, recorded and proven.** PLAN's replay viewer is "the seed and recorded input"; the
       seed half has been true since milestone 1 and the input half is what was missing.
       `tools/headless/record.js` writes a run's hands down - every event the harness is handed, stamped

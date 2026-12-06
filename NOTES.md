@@ -21122,3 +21122,34 @@ attached, so the next session can start it cold.
 Nothing about the *shipped* conclusions changes today: the ceiling's intended reading is the careless hand,
 where it passes at 37% (WEAVER), and the aware-hand numbers are new rather than a correction of anything.
 No shipped file changed.
+
+### And then I priced the fix, in the same session
+
+Leaving "it would re-baseline everything" as an unmeasured fear would have been the same mistake as pricing a
+card by guessing, so I prototyped the threat - a zone with a fuse, the bomber circle's own shape, twelve lines
+in `threats.js` - measured with it on, and took it back out again (`git checkout`, reference run verified back
+at 73953 to the digit, tree clean).
+
+| read on 48 aware seeds | blind hand | hand that can see the mark |
+| --- | --- | --- |
+| runs that died | 41 of 48 | **36 of 48** |
+| won the schedule | 6 | **11** |
+| middle death | 8m16s | 6m42s |
+| PULSAR's share of deaths | 41% - ceiling FAIL | **39% - ceiling PASS** |
+| reference run score | 73,953 | 74,214 (+0.35%, same level, same build) |
+
+The reason the re-baseline is so much cheaper than I feared is a number in the balance row: `pulsar.from = 560`.
+The kind does not arrive until 9m20s, so the **five-minute pricing window from session 208 never meets it** -
+no card quote in `balance.js` moves, and only the reference line and long-window reads do. The whole fear was
+attached to a window in which the mechanic cannot occur.
+
+And the middle rows are the actual finding about the *game*: with a hand that can see the mark, eleven careless
+-to-careful aware runs beat the schedule instead of six. Session 139's reframing - "the late game is a win,
+earned by out-growing the crowd" - was too pessimistic, and it was pessimistic because of the tool. The arena
+was never the blind spot.
+
+**Still not committed, deliberately.** Three things the prototype skipped and a real fix must not: read the
+reach from the balance row through a `markOf(enemy)` predicate instead of a hardcoded 96; measure the two new
+`SKILL` numbers the way session 114 measured the dash habit rather than guessing `markRoom: 36, markWeight:
+1.4`; and update the stored reference line wherever the suite holds it. The PLAN item now carries all of that
+plus this table, so the session that does it is doing decisions, not archaeology.
